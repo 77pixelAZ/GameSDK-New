@@ -6,9 +6,9 @@
 
 class CItemComponent final : public IEntityComponent
 {
+public:
 	static constexpr EEntityAspects ItemAspect = eEA_GameServerB;
 
-public:
 	CItemComponent();
 	virtual ~CItemComponent();
 

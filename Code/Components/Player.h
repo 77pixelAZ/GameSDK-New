@@ -218,6 +218,8 @@ protected:
 	void UpdateLookDirectionRequest(float frameTime);
 	void UpdateAnimation(float frameTime);
 	void UpdateCamera(float frameTime);
+	// Draws the ammo counter (clip | reserve) in the bottom right corner for the local player
+	void DrawAmmoHUD();
 
 	void HandleInputFlagChange(CEnumFlags<EInputFlag> flags, CEnumFlags<EActionActivationMode> activationMode, EInputFlagType type = EInputFlagType::Hold);
 
@@ -428,6 +430,12 @@ public:
 	float GetJumpHeight() { return m_jumpHeight; };
 
 	void QueueFragmentOnScope(Schematyc::CSharedString fragment, const EPlayerScopes& scope, bool trumpPreviousFragment);
+	// Start and direction of a shot: the firstperson camera for the local player (hits land under the crosshair),
+	// otherwise the eye position and the networked look orientation (e.g. remote players on the server)
+	void GetAimRay(Vec3& origin, Vec3& direction) const;
+
+	// Action currently queued on the firstperson torso scope (Scope_2), used to know when a weapon fragment has finished
+	const IActionPtr& GetTorso1PAction() const { return m_pTorso1PAction; }
 	void SetDesiredFragmentOnScope(Schematyc::CSharedString fragment, const EPlayerScopes& scope, bool trumpPreviousFragment);
 	void RefreshFragmentsOnScopes(
 		bool trumpPreviousFragment,

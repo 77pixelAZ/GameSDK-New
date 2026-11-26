@@ -1,5 +1,5 @@
 #include "StdAfx.h"
-#include "LipSyncComponent.h"
+#include "LipSync.h"
 
 #include <CryAnimation/IFacialAnimation.h>
 #include <CryCore/StaticInstanceList.h>

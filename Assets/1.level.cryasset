@@ -1,0 +1,41 @@
+<AssetMetadata version="0" type="Level" guid="dbcea863-d305-c6b1-f064-601eea2d7e09" source="" timestamp="1795731360">
+ <Files>
+  <File path="1/1.level"/>
+ </Files>
+ <Dependencies>
+  <Path usageCount="1">%ENGINE%/EngineAssets/Shading/default.env</Path>
+  <Path>%engine%/config/defaultscripts/compressionpolicy.xml</Path>
+  <Path>%engine%/engineassets/icons/averagememoryusage.dds</Path>
+  <Path>%engine%/engineassets/icons/highmemoryusage.dds</Path>
+  <Path>%engine%/engineassets/icons/livepreview.dds</Path>
+  <Path>%engine%/engineassets/texturemsg/defaultsolids.mtl</Path>
+  <Path>%engine%/engineassets/textures/grey.dds</Path>
+  <Path>libs/config/defaultprofile.xml</Path>
+  <Path>libs/materialeffects/flowgraphs/setviewproxy.xml</Path>
+  <Path>libs/particles/weapon_fx.xml</Path>
+  <Path>libs/ui/textures/background1.dds</Path>
+  <Path>libs/ui/textures/background2.dds</Path>
+  <Path>libs/ui/textures/background3.dds</Path>
+  <Path>libs/ui/textures/background4.dds</Path>
+  <Path>libs/ui/textures/background5.dds</Path>
+  <Path>libs/ui/textures/background6.dds</Path>
+  <Path>objects/characters/human/sdk_player/sdk_player.cdf</Path>
+  <Path>objects/effects/muzzle_flash_standard.cgf</Path>
+  <Path>objects/weapons/attachments/pistol_magazine/pistol_magazine_fp.cgf</Path>
+  <Path>objects/weapons/pistol/pistol.mtl</Path>
+  <Path>objects/weapons/pistol/pistol_fp.cdf</Path>
+  <Path>objects/weapons/pistol/pistol_fp.skin</Path>
+  <Path>objects/weapons/pistol/pistol_tp.cgf</Path>
+  <Path>objects/weapons/shotgun/shotgun.cdf</Path>
+  <Path>objects/weapons/shotgun/shotgun_fp.skin</Path>
+  <Path>objects/weapons/shotgun/shotgun_tp.cgf</Path>
+  <Path>objects/weapons/shotgun/shotgun_tp_lod1.cgf</Path>
+  <Path>objects/weapons/shotgun/shotgun_tp_lod2.cgf</Path>
+  <Path>schematycs/weapons/pistol.schematyc_ent</Path>
+  <Path>scripts/ai/factions.xml</Path>
+  <Path>scripts/network/compressionpolicy.xml</Path>
+  <Path>textures/sprites/muzzleflash/muzzle_tiled_a.dds</Path>
+  <Path>textures/sprites/muzzleflash/muzzle_tiled_b.dds</Path>
+  <Path>textures/sprites/smoke/smoke_tiled_d.dds</Path>
+ </Dependencies>
+</AssetMetadata>

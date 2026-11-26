@@ -1,6 +1,16 @@
 #include "Weapon.h"
 #include "WeaponBehavior.h"
+#include "Health.h"
+#include "GameCVars.h"
 #include <DefaultComponents/Input/InputComponent.h>
+#include <CryGame/IGameFramework.h>
+#include <CryMath/Random.h>
+#include <Cry3DEngine/I3DEngine.h>
+#include <Cry3DEngine/IMaterial.h>
+#include <Cry3DEngine/ISurfaceType.h>
+#include <Cry3DEngine/CryEngineDecalInfo.h>
+#include <CryString/CryStringUtils.h>
+#include <CryPhysics/IPhysics.h>
 
 namespace
 {
@@ -175,6 +185,31 @@ void CWeaponComponent::ProcessEvent(const SEntityEvent& event)
 {
 	switch (event.event)
 	{
+	case Cry::Entity::EEvent::Update:
+	{
+		// The clip is refilled once the reload animation is over
+		if (m_bReloadPending && !IsActionActive(EWeaponActionType::Reload))
+		{
+			FinishReload();
+		}
+
+		if (m_roundReloadState != ERoundReloadState::None)
+		{
+			UpdateRoundReload(event.fParam[0]);
+		}
+
+		// Automatic reload when the clip is empty: only for the weapon in hand (hidden = stowed in the inventory),
+		// once the last shot's fire animation has finished so it isn't cut
+		if (UsesAmmo() && m_clipAmmo <= 0 && m_reserveAmmo > 0 && !IsReloading()
+			&& !m_pEntity->IsHidden() && GetOwnerPlayer() && !IsActionActive(EWeaponActionType::Fire))
+		{
+			if (Reload())
+			{
+				LogAmmo("auto reload");
+			}
+		}
+	}
+	break;
 	case Cry::Entity::EEvent::TimerExpired:
 	{
 		switch (event.nParam[0])
@@ -230,6 +265,12 @@ void CWeaponComponent::QueueFragmentOnScopes(Schematyc::CSharedString fragment, 
 	}
 
 	m_pWeaponAction = new TAction<SAnimationContext>(m_pWeaponPriority, m_pAnimationComponent->GetFragmentId(fragment.c_str()), fragTags, 0U, EPlayerScopes::Scope_10, 0U);
+	if (stricmp(fragment.c_str(), "fire") == 0)
+		m_weaponActionType = EWeaponActionType::Fire;
+	else if (stricmp(fragment.c_str(), "reload") == 0)
+		m_weaponActionType = EWeaponActionType::Reload;
+	else
+		m_weaponActionType = EWeaponActionType::Other;
 
 	m_pAnimationComponent->QueueCustomFragment(*m_pWeaponAction);
 }
@@ -381,6 +422,35 @@ void CWeaponComponent::AttachToBack()
 	// TODO: Implement this
 }
 
+void CWeaponComponent::HideOtherInventoryWeapons()
+{
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	CInventoryComponent* pInventory = pOwner ? pOwner->GetEntity()->GetComponent<CInventoryComponent>() : nullptr;
+
+	if (!pInventory)
+		return;
+
+	for (const EntityId itemId : pInventory->m_pItems)
+	{
+		if (itemId == GetEntityId())
+			continue;
+
+		IEntity* pItem = gEnv->pEntitySystem->GetEntity(itemId);
+		if (pItem && pItem->GetComponent<CWeaponComponent>())
+		{
+			// A weapon switched away from mid reload must not finish that reload while stowed
+			pItem->GetComponent<CWeaponComponent>()->CancelReload();
+			pItem->Hide(true);
+		}
+	}
+}
+
+void CWeaponComponent::CancelReload()
+{
+	m_bReloadPending = false;
+	StopRoundReload(false);
+}
+
 void CWeaponComponent::AttachToNone()
 {
 	if (IEntity* pOwner = gEnv->pEntitySystem->GetEntity((EntityId)m_pItemComponent->GetOwner()))
@@ -406,14 +476,25 @@ void CWeaponComponent::AttachToNone()
 			}
 		}
 	}
+
+	// Not in the hands anymore: hide it instead of leaving it floating in the world
+	CancelReload();
+	m_pEntity->Hide(true);
 }
 
 void CWeaponComponent::Equip()
 {
 	if (!m_pEntity)
 		return;
-	
+
+	// Only the weapon in hand is visible: weapons in the inventory are hidden, otherwise their models
+	// stay in the world where they were spawned or last held (e.g. a floating firstperson model in the camera)
+	m_pEntity->Hide(false);
+	HideOtherInventoryWeapons();
+
 	AttachToHand();
+
+	InitializeAmmo();
 
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
@@ -429,6 +510,10 @@ void CWeaponComponent::Holster()
 	if (!m_pEntity)
 		return;
 
+	// Holstering cancels a reload in progress: the clip isn't refilled
+	m_bReloadPending = false;
+	StopRoundReload(false);
+
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
 		pBehaviorComponent->Holster();
@@ -439,10 +524,188 @@ void CWeaponComponent::Holster()
 	}
 }
 
-void CWeaponComponent::Reload()
+void CWeaponComponent::InitializeAmmo()
+{
+	if (m_bAmmoInitialized || !m_pEntity)
+		return;
+
+	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
+	{
+		m_clipSize = max(0, pBehaviorComponent->GetClipSize());
+		m_clipAmmo = m_clipSize;
+		m_reserveAmmo = max(0, pBehaviorComponent->GetStartingReserveAmmo());
+		m_bAmmoInitialized = true;
+
+		if (UsesAmmo())
+			LogAmmo("initialized");
+	}
+}
+
+bool CWeaponComponent::AddReserveAmmo(int amount)
+{
+	InitializeAmmo();
+
+	if (!UsesAmmo() || amount <= 0)
+		return false;
+
+	m_reserveAmmo += amount;
+	LogAmmo("ammo picked up");
+
+	return true;
+}
+
+void CWeaponComponent::FinishReload()
+{
+	m_bReloadPending = false;
+
+	const int needed = m_clipSize - m_clipAmmo;
+	const int taken = min(needed, m_reserveAmmo);
+
+	m_clipAmmo += taken;
+	m_reserveAmmo -= taken;
+
+	LogAmmo("reloaded");
+}
+
+bool CWeaponComponent::IsActionActive(EWeaponActionType type) const
+{
+	if (!m_pWeaponAction || m_weaponActionType != type)
+		return false;
+
+	const IAction::EStatus status = m_pWeaponAction->GetStatus();
+	return status == IAction::Pending || status == IAction::Installed;
+}
+
+bool CWeaponComponent::IsActionPlaying(EWeaponActionType type) const
+{
+	// Only an installed (actually playing) action counts: a pending action that never
+	// gets installed (e.g. missing character) must not lock the weapon forever.
+	return m_pWeaponAction && m_weaponActionType == type && m_pWeaponAction->GetStatus() == IAction::Installed;
+}
+
+void CWeaponComponent::LogAmmo(const char* szReason) const
+{
+	CryLogAlways("[Weapon] %s %s: %d/%d (reserve %d)", m_pDisplayName.c_str(), szReason, m_clipAmmo, m_clipSize, m_reserveAmmo);
+}
+
+bool CWeaponComponent::ReloadsOneRoundAtATime() const
+{
+	const auto* pBehaviorComponent = m_pEntity ? m_pEntity->GetComponent<CWeaponBehaviorComponent>() : nullptr;
+	return pBehaviorComponent && pBehaviorComponent->ReloadsOneRoundAtATime() && UsesAmmo();
+}
+
+CPlayerComponent* CWeaponComponent::GetOwnerPlayer() const
+{
+	if (!m_pItemComponent)
+		return nullptr;
+
+	IEntity* pOwner = gEnv->pEntitySystem->GetEntity((EntityId)m_pItemComponent->GetOwner());
+	return pOwner ? pOwner->GetComponent<CPlayerComponent>() : nullptr;
+}
+
+void CWeaponComponent::QueuePlayerReloadFragment(const char* szFragment)
+{
+	if (CPlayerComponent* pPlayer = GetOwnerPlayer())
+	{
+		// Same scopes the Schematyc reload graph uses: firstperson arms and thirdperson torso
+		pPlayer->QueueFragmentOnScope(szFragment, EPlayerScopes::Scope_2, true);
+		pPlayer->QueueFragmentOnScope(szFragment, EPlayerScopes::Scope_8, true);
+	}
+
+	m_roundReloadStepTime = 0.0f;
+}
+
+void CWeaponComponent::UpdateRoundReload(float frameTime)
+{
+	m_roundReloadStepTime += frameTime;
+
+	CPlayerComponent* pPlayer = GetOwnerPlayer();
+	if (!pPlayer)
+	{
+		StopRoundReload(false);
+		return;
+	}
+
+	// Wait for the current step's firstperson fragment to end.
+	// Safety net: if it never starts or never ends (missing fragment), move on after a few seconds.
+	const IActionPtr& pAction = pPlayer->GetTorso1PAction();
+	const bool bStepPlaying = pAction && (pAction->GetStatus() == IAction::Pending || pAction->GetStatus() == IAction::Installed);
+	const float maxStepTime = 3.0f;
+
+	if (bStepPlaying && m_roundReloadStepTime < maxStepTime)
+		return;
+
+	if (m_roundReloadState == ERoundReloadState::InsertRound)
+	{
+		// The round goes in once its insert animation has finished
+		if (m_clipAmmo < m_clipSize && m_reserveAmmo > 0)
+		{
+			++m_clipAmmo;
+			--m_reserveAmmo;
+			LogAmmo("round loaded");
+		}
+	}
+
+	StartNextRoundOrExit();
+}
+
+void CWeaponComponent::StartNextRoundOrExit()
+{
+	if (m_clipAmmo < m_clipSize && m_reserveAmmo > 0)
+	{
+		m_roundReloadState = ERoundReloadState::InsertRound;
+		QueuePlayerReloadFragment("reload_shell");
+	}
+	else
+	{
+		StopRoundReload(true);
+	}
+}
+
+void CWeaponComponent::StopRoundReload(bool playExitAnimation)
+{
+	if (m_roundReloadState == ERoundReloadState::None)
+		return;
+
+	m_roundReloadState = ERoundReloadState::None;
+
+	if (playExitAnimation)
+	{
+		// Cosmetic: the weapon is usable again right away, firing can cut this animation
+		QueuePlayerReloadFragment("exit_reload");
+	}
+
+	LogAmmo("reload finished");
+}
+
+bool CWeaponComponent::Reload()
 {
 	if (!m_pEntity)
-		return;
+		return false;
+
+	InitializeAmmo();
+
+	if (UsesAmmo())
+	{
+		// No reload animation when it can't do anything
+		if (IsReloading() || m_clipAmmo >= m_clipSize || m_reserveAmmo <= 0)
+			return false;
+	}
+
+	if (ReloadsOneRoundAtATime())
+	{
+		// Driven from C++ instead of the Schematyc reload graph (which plays the single "reload" fragment)
+		if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
+		{
+			pBehaviorComponent->Reload();
+		}
+
+		m_roundReloadState = ERoundReloadState::Begin;
+		QueuePlayerReloadFragment("begin_reload");
+		LogAmmo("reload started");
+
+		return true;
+	}
 
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
@@ -452,12 +715,40 @@ void CWeaponComponent::Reload()
 	{
 		pSchematycObject->ProcessSignal(SReload(), GetGUID());
 	}
+
+	// The clip is refilled in the Update event once the reload animation has finished
+	if (UsesAmmo())
+		m_bReloadPending = true;
+
+	return true;
 }
 
-void CWeaponComponent::StartFire()
+bool CWeaponComponent::StartFire()
 {
 	if (!m_pEntity)
-		return;
+		return false;
+
+	InitializeAmmo();
+
+	// Wait for the previous fire animation to finish before firing again
+	if (IsActionPlaying(EWeaponActionType::Fire))
+		return false;
+
+	if (UsesAmmo())
+	{
+		// A one round at a time reload is interrupted by firing, as long as there's a round to fire
+		if (m_roundReloadState != ERoundReloadState::None && m_clipAmmo > 0)
+		{
+			StopRoundReload(false);
+		}
+
+		// Can't fire while reloading or with an empty clip
+		if (IsReloading() || m_clipAmmo <= 0)
+			return false;
+
+		--m_clipAmmo;
+		LogAmmo("fired");
+	}
 
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
@@ -467,6 +758,209 @@ void CWeaponComponent::StartFire()
 	if (Schematyc::IObject* const pSchematycObject = m_pEntity->GetSchematycObject())
 	{
 		pSchematycObject->ProcessSignal(SStartFire(), GetGUID());
+	}
+
+	FireShot();
+
+	return true;
+}
+
+namespace
+{
+	// Uniformly random direction inside a cone around 'direction' with the given half angle (radians)
+	Vec3 RandomDirectionInCone(const Vec3& direction, float halfAngle)
+	{
+		if (halfAngle <= 0.0f)
+			return direction;
+
+		// Uniform distribution over the spherical cap, in a space where y is the cone axis
+		const float cosZ = cry_random(cosf(halfAngle), 1.0f);
+		const float sinZ = sqrt_tpl(max(0.0f, 1.0f - cosZ * cosZ));
+		const float phi = cry_random(0.0f, gf_PI2);
+
+		const Vec3 local(sinZ * cos_tpl(phi), cosZ, sinZ * sin_tpl(phi));
+
+		// Rotation whose y axis (column 1) is the cone direction
+		return Matrix33::CreateRotationVDir(direction) * local;
+	}
+
+	// Bullet hole material for the surface type hit (Assets/Materials/decals/...)
+	const char* GetBulletHoleMaterial(int surfaceIndex)
+	{
+		const char* szSurfaceType = "";
+
+		if (ISurfaceTypeManager* pSurfaceTypes = gEnv->p3DEngine->GetMaterialManager()->GetSurfaceTypeManager())
+		{
+			if (ISurfaceType* pSurfaceType = pSurfaceTypes->GetSurfaceType(surfaceIndex, "WeaponBulletHole"))
+			{
+				szSurfaceType = pSurfaceType->GetType();
+			}
+		}
+
+		if (CryStringUtils::stristr(szSurfaceType, "metal"))
+			return "Materials/decals/metal/bulletdecal";
+		if (CryStringUtils::stristr(szSurfaceType, "wood"))
+			return "Materials/decals/wood/bullet_wood";
+		if (CryStringUtils::stristr(szSurfaceType, "rock"))
+			return "Materials/decals/rock/bullet_rockforest";
+
+		// Default (concrete and everything else): one of the two concrete holes at random
+		return cry_random(0, 1) == 0 ? "Materials/decals/concrete/concrete_hole_1" : "Materials/decals/concrete/concrete_hole_2";
+	}
+
+	// Render node of the object hit, so the decal can be wrapped onto its geometry
+	IRenderNode* GetHitRenderNode(const ray_hit& hit)
+	{
+		if (!hit.pCollider)
+			return nullptr;
+
+		// Static geometry (brushes, designer objects, vegetation)
+		if (hit.pCollider->GetiForeignData() == PHYS_FOREIGN_ID_STATIC)
+			return static_cast<IRenderNode*>(hit.pCollider->GetForeignData(PHYS_FOREIGN_ID_STATIC));
+
+		// Entities
+		if (IEntity* pEntity = gEnv->pEntitySystem->GetEntityFromPhysics(hit.pCollider))
+			return pEntity->GetRenderNode();
+
+		return nullptr;
+	}
+
+	void SpawnBulletHole(const ray_hit& hit, const Vec3& direction, float size)
+	{
+		CryEngineDecalInfo decal;
+		decal.vPos = hit.pt;
+		decal.vNormal = hit.n;
+		decal.vHitDirection = direction;
+		decal.fSize = size;
+		decal.fLifeTime = 60.0f;
+		// Random rotation so the holes don't all look the same
+		decal.fAngle = cry_random(0.0f, gf_PI2);
+		decal.bSkipOverlappingTest = true;
+		cry_strcpy(decal.szMaterialName, GetBulletHoleMaterial(hit.surface_idx));
+
+		// Wrap the decal onto the object hit; without one (e.g. terrain) fall back to a projected (deferred) decal
+		decal.ownerInfo.pRenderNode = GetHitRenderNode(hit);
+		decal.bDeferred = decal.ownerInfo.pRenderNode == nullptr;
+
+		if (g_pGameCVars && g_pGameCVars->g_weaponDebugHits)
+		{
+			CryLogAlways("[Weapon] Bullet hole '%s' size %.2f, owner render node %s", decal.szMaterialName, size,
+				decal.ownerInfo.pRenderNode ? "found" : "none (deferred)");
+		}
+
+		gEnv->p3DEngine->CreateDecal(decal);
+	}
+}
+
+void CWeaponComponent::FireShot()
+{
+	// Every machine traces the shot for the cosmetic effects (bullet holes),
+	// but hits, damage and impulses are decided by the server only (the authority in multiplayer, the host in single player)
+	if (!gEnv->pPhysicalWorld)
+		return;
+
+	const bool bIsServer = gEnv->bServer;
+
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	if (!pOwner)
+		return;
+
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	const SWeaponFireParams params = pBehaviorComponent ? pBehaviorComponent->GetFireParams() : SWeaponFireParams();
+
+	const int pellets = max(1, params.pellets);
+	const float range = max(0.1f, params.range);
+	const float spreadHalfAngle = DEG2RAD(clamp_tpl(params.spreadAngle, 0.0f, 89.0f));
+
+	Vec3 origin, aimDirection;
+	pOwner->GetAimRay(origin, aimDirection);
+
+	// Don't hit the shooter or the weapon itself
+	IPhysicalEntity* skipEntities[2];
+	int numSkipEntities = 0;
+	if (IPhysicalEntity* pOwnerPhysics = pOwner->GetEntity()->GetPhysics())
+		skipEntities[numSkipEntities++] = pOwnerPhysics;
+	if (IPhysicalEntity* pWeaponPhysics = m_pEntity->GetPhysics())
+		skipEntities[numSkipEntities++] = pWeaponPhysics;
+
+	IPersistantDebug* pDebug = nullptr;
+	if (g_pGameCVars && g_pGameCVars->g_weaponDebugHits && gEnv->pGameFramework)
+	{
+		pDebug = gEnv->pGameFramework->GetIPersistantDebug();
+		pDebug->Begin("WeaponHits", false);
+	}
+	const float debugTime = 3.0f;
+
+	// Damage is summed per target, so a shotgun blast applies one TakeDamage (one "On TakeDamage" signal) per entity hit
+	std::vector<std::pair<EntityId, int>> damagedEntities;
+
+	for (int pellet = 0; pellet < pellets; ++pellet)
+	{
+		const Vec3 direction = RandomDirectionInCone(aimDirection, spreadHalfAngle);
+
+		ray_hit hit;
+		const int numHits = gEnv->pPhysicalWorld->RayWorldIntersection(origin, direction * range, ent_all,
+			rwi_stop_at_pierceable | rwi_colltype_any, &hit, 1, skipEntities, numSkipEntities);
+
+		if (numHits <= 0 || !hit.pCollider)
+		{
+			if (pDebug)
+				pDebug->AddLine(origin, origin + direction * range, ColorF(1.0f, 1.0f, 1.0f, 0.3f), debugTime);
+			continue;
+		}
+
+		// Push physicalized objects that can move
+		if (bIsServer && params.impactImpulse > 0.0f && hit.pCollider->GetType() != PE_STATIC)
+		{
+			pe_action_impulse impulse;
+			impulse.impulse = direction * params.impactImpulse;
+			impulse.point = hit.pt;
+			impulse.partid = hit.partid;
+			hit.pCollider->Action(&impulse);
+		}
+
+		bool bDamaged = false;
+		IEntity* pHitEntity = gEnv->pEntitySystem->GetEntityFromPhysics(hit.pCollider);
+		if (pHitEntity && pHitEntity->GetComponent<CHealthComponent>())
+		{
+			bDamaged = true;
+
+			if (bIsServer)
+			{
+				auto it = std::find_if(damagedEntities.begin(), damagedEntities.end(),
+					[pHitEntity](const std::pair<EntityId, int>& entry) { return entry.first == pHitEntity->GetId(); });
+
+				if (it != damagedEntities.end())
+					it->second += params.damage;
+				else
+					damagedEntities.emplace_back(pHitEntity->GetId(), params.damage);
+			}
+		}
+
+		// Bullet holes on surfaces, not on characters (those will get blood/wound effects)
+		if (!bDamaged && params.bulletHoleSize > 0.0f)
+		{
+			SpawnBulletHole(hit, direction, params.bulletHoleSize);
+		}
+
+		if (pDebug)
+		{
+			const ColorF color = bDamaged ? ColorF(1.0f, 0.0f, 0.0f, 1.0f) : ColorF(1.0f, 1.0f, 0.0f, 1.0f);
+			pDebug->AddLine(origin, hit.pt, ColorF(1.0f, 1.0f, 1.0f, 0.3f), debugTime);
+			pDebug->AddSphere(hit.pt, 0.03f, color, debugTime);
+		}
+	}
+
+	for (const std::pair<EntityId, int>& entry : damagedEntities)
+	{
+		if (IEntity* pHitEntity = gEnv->pEntitySystem->GetEntity(entry.first))
+		{
+			if (CHealthComponent* pHealth = pHitEntity->GetComponent<CHealthComponent>())
+			{
+				pHealth->TakeDamage(entry.second);
+				CryLogAlways("[Weapon] %s hit %s for %d damage", m_pDisplayName.c_str(), pHitEntity->GetName(), entry.second);
+			}
+		}
 	}
 }
 void CWeaponComponent::StopFire()

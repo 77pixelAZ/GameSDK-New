@@ -8,6 +8,8 @@
 #include <CrySchematyc/Env/Elements/EnvFunction.h>
 #include <CrySchematyc/Env/Elements/EnvSignal.h>
 
+#include "WeaponFireParams.h"
+
 class CWeaponBehaviorComponent : public IEntityComponent
 {
 public:
@@ -41,4 +43,15 @@ public:
 
 	virtual void StartAltFire();
 	virtual void StopAltFire();
+
+	// Ammo setup read by CWeaponComponent. A clip size of 0 means the weapon doesn't use ammo (unlimited).
+	virtual int GetClipSize() const { return 0; }
+	virtual int GetStartingReserveAmmo() const { return 0; }
+	// True for weapons reloaded one round at a time (begin_reload, reload_shell x N, exit_reload fragments),
+	// e.g. a pump shotgun. Firing with rounds in the clip interrupts this kind of reload.
+	virtual bool ReloadsOneRoundAtATime() const { return false; }
+
+	// Firing parameters read by CWeaponComponent for each shot.
+	// Subclasses expose them as a Schematyc property so they can be tuned per weapon.
+	virtual SWeaponFireParams GetFireParams() const { return SWeaponFireParams(); }
 };

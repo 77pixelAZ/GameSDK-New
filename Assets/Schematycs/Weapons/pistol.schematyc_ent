@@ -7,7 +7,7 @@
     <userDocumentation author="User" description=""/>
     <extensions>
      <Graph>
-      <pos x="460" y="84"/>
+      <pos x="279" y="378"/>
       <nodes>
        <element key="592ac57f-295f-403e-b7f9-b53b85d9a38b" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
         <value guid="592ac57f-295f-403e-b7f9-b53b85d9a38b" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
@@ -145,7 +145,7 @@
     <userDocumentation author="User" description=""/>
     <extensions>
      <Graph>
-      <pos x="794" y="-513"/>
+      <pos x="589" y="-960"/>
       <nodes>
        <element key="8dd3f09a-e577-40f0-855e-1130a2e32ff5" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
         <value guid="8dd3f09a-e577-40f0-855e-1130a2e32ff5" objectGUID="">

@@ -74,16 +74,34 @@ public:
 	void AttachToBack();
 	void AttachToNone();
 
+	// Hides every other weapon in the owner's inventory (only the weapon in hand is visible)
+	void HideOtherInventoryWeapons();
+	// Cancels a reload in progress without refilling the clip
+	void CancelReload();
+
 	void Equip();
 	void Holster();
 
-	void Reload();
+	// Returns false if the weapon can't reload (clip full, no reserve ammo, already reloading)
+	bool Reload();
 
-	void StartFire();
+	// Returns false if the weapon can't fire (previous fire animation still playing, reloading, empty clip)
+	bool StartFire();
 	void StopFire();
 
 	void StartAltFire();
 	void StopAltFire();
+
+	// Ammo. A weapon whose behavior has a clip size of 0 doesn't use ammo.
+	// Reads clip size and reserve ammo from the weapon behavior component the first time it's called
+	void InitializeAmmo();
+	bool UsesAmmo() const { return m_clipSize > 0; }
+	int GetClipSize() const { return m_clipSize; }
+	int GetClipAmmo() const { return m_clipAmmo; }
+	int GetReserveAmmo() const { return m_reserveAmmo; }
+	bool IsReloading() const { return m_bReloadPending || m_roundReloadState != ERoundReloadState::None; }
+	// Adds rounds to the reserve (e.g. from an ammo pickup). Returns false if the weapon doesn't use ammo.
+	bool AddReserveAmmo(int amount);
 
 	struct SEquip
 	{
@@ -135,5 +153,49 @@ protected:
 	int m_pDamage;
 	int m_pWeaponPriority = 1;
 
+	enum class EWeaponActionType
+	{
+		Other,
+		Fire,
+		Reload
+	};
+
+	void FinishReload();
+
+	// Hitscan shot: one raycast per pellet from the owner's view, spread in a cone, damage applied on the server
+	void FireShot();
+
+	// One round at a time reload (pump shotgun): begin_reload -> reload_shell (one per round) -> exit_reload
+	enum class ERoundReloadState
+	{
+		None,
+		Begin,
+		InsertRound
+	};
+
+	bool ReloadsOneRoundAtATime() const;
+	CPlayerComponent* GetOwnerPlayer() const;
+	// Plays a fragment on the owner's firstperson and thirdperson torso scopes
+	void QueuePlayerReloadFragment(const char* szFragment);
+	void UpdateRoundReload(float frameTime);
+	void StartNextRoundOrExit();
+	void StopRoundReload(bool playExitAnimation);
+
+	ERoundReloadState m_roundReloadState = ERoundReloadState::None;
+	// Time spent in the current reload step, as a safety net if a fragment never starts or never ends
+	float m_roundReloadStepTime = 0.0f;
+	// True while the given fragment type queued by QueueFragmentOnScopes is pending or playing
+	bool IsActionActive(EWeaponActionType type) const;
+	// True only while the given fragment type is actually playing
+	bool IsActionPlaying(EWeaponActionType type) const;
+	void LogAmmo(const char* szReason) const;
+
 	IActionPtr m_pWeaponAction;
+	EWeaponActionType m_weaponActionType = EWeaponActionType::Other;
+
+	bool m_bAmmoInitialized = false;
+	bool m_bReloadPending = false;
+	int m_clipSize = 0;
+	int m_clipAmmo = 0;
+	int m_reserveAmmo = 0;
 };

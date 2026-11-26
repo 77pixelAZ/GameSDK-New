@@ -1,5 +1,5 @@
 cmake_minimum_required (VERSION 3.14)
-set(CRYENGINE_DIR "C:/Users/User/AppData/Local/Programs/CRYENGINE Launcher/Engines/crytek/cryengine-57-lts/5.7.1" CACHE STRING "CRYENGINE root directory.")
+set(CRYENGINE_DIR "D:/CRYENGINE/CRYENGINE Launcher/Engines/crytek/cryengine-57-lts/5.7.1" CACHE STRING "CRYENGINE root directory.")
 set(TOOLS_CMAKE_DIR "${CRYENGINE_DIR}/Tools/CMake")
 
 set(PROJECT_BUILD 1)
@@ -40,6 +40,7 @@ add_sources("Components_uber.cpp"
     PROJECTS GameSDK-New
     SOURCE_GROUP "Components"
 		"Components/AdvancedAudio.cpp"
+		"Components/AmmoPickup.cpp"
 		"Components/AreaTrigger.cpp"
 		"Components/Bullet.cpp"
 		"Components/CameraProxy.cpp"
@@ -48,6 +49,7 @@ add_sources("Components_uber.cpp"
 		"Components/Health.cpp"
 		"Components/Inventory.cpp"
 		"Components/Item.cpp"
+		"Components/LipSync.cpp"
 		"Components/NPC.cpp"
 		"Components/Player.cpp"
 		"Components/ProximityTrigger.cpp"
@@ -58,6 +60,7 @@ add_sources("Components_uber.cpp"
 		"Components/Weapon.cpp"
 		"Components/WeaponBehavior.cpp"
 		"Components/AdvancedAudio.h"
+		"Components/AmmoPickup.h"
 		"Components/AreaTrigger.h"
 		"Components/Bullet.h"
 		"Components/CameraProxy.h"
@@ -66,6 +69,7 @@ add_sources("Components_uber.cpp"
 		"Components/Health.h"
 		"Components/Inventory.h"
 		"Components/Item.h"
+		"Components/LipSync.h"
 		"Components/NPC.h"
 		"Components/Player.h"
 		"Components/ProximityTrigger.h"
@@ -75,6 +79,7 @@ add_sources("Components_uber.cpp"
 		"Components/TriggerAreas.h"
 		"Components/Weapon.h"
 		"Components/WeaponBehavior.h"
+		"Components/WeaponFireParams.h"
 )
 add_sources("GameRules_uber.cpp"
     PROJECTS GameSDK-New

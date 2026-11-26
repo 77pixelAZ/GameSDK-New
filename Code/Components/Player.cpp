@@ -569,6 +569,8 @@ void CPlayerComponent::ProcessEvent(const SEntityEvent& event)
 		{
 			// Update the camera component offset
 			UpdateCamera(frameTime);
+
+			DrawAmmoHUD();
 		}
 
 		// Water detection
@@ -1133,22 +1135,83 @@ void CPlayerComponent::Jump()
 
 void CPlayerComponent::Reload()
 {
-	if (IEntity* weapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon))
-	{
-		weapon->GetComponent<CWeaponComponent>()->Reload();
-	}
+	IEntity* weapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon);
+	CWeaponComponent* pWeaponComponent = weapon ? weapon->GetComponent<CWeaponComponent>() : nullptr;
+
+	// Don't tell the server we reloaded if the weapon refused (clip full, no reserve ammo, already reloading)
+	if (!pWeaponComponent || !pWeaponComponent->Reload())
+		return;
 
 	RemoteShootParams params;
 
 	SRmi<RMI_WRAP(&CPlayerComponent::RemoteReload)>::InvokeOnServer(this, std::move(params));
 }
 
+void CPlayerComponent::GetAimRay(Vec3& origin, Vec3& direction) const
+{
+	if (IsLocalClient() && !m_bIsThirdPersonCamera)
+	{
+		const CCamera& camera = gEnv->pSystem->GetViewCamera();
+		origin = camera.GetPosition();
+		direction = camera.GetViewdir().GetNormalized();
+		return;
+	}
+
+	// Same view rotation and eye offset as UpdateCamera, rebuilt in world space from the networked look orientation
+	const Ang3 ypr = CCamera::CreateAnglesYPR(Matrix33(m_lookOrientation));
+	const Matrix33 viewRotation = CCamera::CreateOrientationYPR(ypr) * Matrix33(m_additiveLookOrientation);
+	const float baseViewHeight = m_bCrouching ? m_baseViewHeightCrouching : m_baseViewHeight;
+
+	origin = m_pEntity->GetWorldPos() + Vec3(0.0f, 0.0f, baseViewHeight) + viewRotation.GetColumn2() * m_torsoViewHeight;
+	direction = viewRotation.GetColumn1().GetNormalized();
+}
+
+void CPlayerComponent::DrawAmmoHUD()
+{
+	IEntity* weapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon);
+	CWeaponComponent* pWeaponComponent = weapon ? weapon->GetComponent<CWeaponComponent>() : nullptr;
+
+	if (!pWeaponComponent)
+		return;
+
+	pWeaponComponent->InitializeAmmo();
+
+	// Weapons without ammo (unlimited) show no counter
+	if (!pWeaponComponent->UsesAmmo())
+		return;
+
+	// Counter-Strike style: amber numbers in the bottom right corner, red when the clip is empty.
+	const ColorF amber(1.0f, 0.63f, 0.0f, 0.85f);
+	const ColorF red(1.0f, 0.1f, 0.1f, 0.85f);
+	const ColorF& color = pWeaponComponent->GetClipAmmo() > 0 ? amber : red;
+
+	// Calibrated in the editor (both windowed viewport and fullscreen) for CRYENGINE 5.7:
+	// - WITH eDrawText_800x600 the position is in real pixels of the game viewport (overlay)
+	// - WITHOUT it the position is in virtual 800x600 units, but the engine culls the text by comparing those
+	//   virtual units against the real viewport size, so in a small editor viewport the corner text disappears.
+	// So the position is computed in real pixels as a fraction of the viewport size, with the flag set.
+	// The font size isn't fixed-size, so the engine scales it with the viewport as well.
+	// The text is top-aligned (eDrawText_Bottom isn't honored for 2D text), so y is the top of the numbers.
+	const float viewportWidth = (float)gEnv->pRenderer->GetOverlayWidth();
+	const float viewportHeight = (float)gEnv->pRenderer->GetOverlayHeight();
+
+	const float posX = viewportWidth * 0.985f;
+	const float posY = viewportHeight * 0.945f;
+	const float fontSize = 2.2f;
+
+	const EDrawTextFlags flags = (EDrawTextFlags)(eDrawText_2D | eDrawText_800x600 | eDrawText_Right);
+
+	IRenderAuxText::Draw2dLabelEx(posX, posY, fontSize, color, flags, "%d | %d", pWeaponComponent->GetClipAmmo(), pWeaponComponent->GetReserveAmmo());
+}
+
 void CPlayerComponent::StartShoot()
 {
-	if (IEntity* weapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon))
-	{
-		weapon->GetComponent<CWeaponComponent>()->StartFire();
-	}
+	IEntity* weapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon);
+	CWeaponComponent* pWeaponComponent = weapon ? weapon->GetComponent<CWeaponComponent>() : nullptr;
+
+	// Don't tell the server we fired if the weapon refused (previous fire animation still playing)
+	if (!pWeaponComponent || !pWeaponComponent->StartFire())
+		return;
 
 	RemoteShootParams params;
 
@@ -1692,6 +1755,9 @@ void CPlayerComponent::SpawnDefaultWeapon()
 		}
 
 		CryLogAlways("MY SECOND ENTITY SPAWNED ID %u", pEntity->GetId());
+
+		// Not equipped yet: keep it hidden until it's switched to (Equip shows it again)
+		pEntity->Hide(true);
 	}
 }
 
