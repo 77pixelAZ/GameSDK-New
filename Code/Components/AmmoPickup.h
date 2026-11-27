@@ -9,7 +9,8 @@
 enum class EAmmoPickupType
 {
 	Pistol,
-	Shotgun
+	Shotgun,
+	Rifle
 };
 
 inline void ReflectType(Schematyc::CTypeDesc<EAmmoPickupType>& desc)
@@ -20,6 +21,7 @@ inline void ReflectType(Schematyc::CTypeDesc<EAmmoPickupType>& desc)
 	desc.SetDefaultValue(EAmmoPickupType::Pistol);
 	desc.AddConstant(EAmmoPickupType::Pistol, "Pistol", "Pistol");
 	desc.AddConstant(EAmmoPickupType::Shotgun, "Shotgun", "Shotgun");
+	desc.AddConstant(EAmmoPickupType::Rifle, "Rifle", "Assault Rifle");
 }
 
 ////////////////////////////////////////////////////////
@@ -48,7 +50,7 @@ public:
 
 		// Ammo
 		desc.AddMember(&CAmmoPickupComponent::m_ammoType, 'type', "AmmoType", "Ammo Type", "Weapon the rounds are for", EAmmoPickupType::Pistol);
-		desc.AddMember(&CAmmoPickupComponent::m_amount, 'amnt', "Amount", "Amount", "Rounds added to the reserve (0 = default: 18 for the pistol, 16 for the shotgun)", 0);
+		desc.AddMember(&CAmmoPickupComponent::m_amount, 'amnt', "Amount", "Amount", "Rounds added to the reserve (0 = default: 18 for the pistol, 16 for the shotgun, 60 for the rifle)", 0);
 		desc.AddMember(&CAmmoPickupComponent::m_pickupRadius, 'rad', "PickupRadius", "Pickup Radius (m)", "Distance the player has to get within to pick it up", 1.0f);
 		desc.AddMember(&CAmmoPickupComponent::m_respawnTime, 'resp', "RespawnTime", "Respawn Time (s)", "Seconds before it comes back after being picked up (0 = never)", 0.0f);
 

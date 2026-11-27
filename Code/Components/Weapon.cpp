@@ -11,6 +11,8 @@
 #include <Cry3DEngine/CryEngineDecalInfo.h>
 #include <CryString/CryStringUtils.h>
 #include <CryPhysics/IPhysics.h>
+#include <CryParticleSystem/IParticles.h>
+#include <CryAudio/IAudioSystem.h>
 
 namespace
 {
@@ -158,18 +160,50 @@ void CWeaponComponent::Initialize()
 	m_pMeshComponent = m_pEntity->GetOrCreateComponent<Cry::DefaultComponents::CStaticMeshComponent>();
 	m_pAnimationComponent = m_pEntity->GetOrCreateComponent<Cry::DefaultComponents::CAdvancedAnimationComponent>();
 	m_pItemComponent = m_pEntity->GetOrCreateComponent<CItemComponent>();
-	
-	// Setup legacy PFX1 emitters
-	if (IParticleEffect* pEffect1P = gEnv->pParticleManager->FindEffect("weapon_fx.pistol.muzzle_flash.muzzle_flash_fp", "1PMF"))
+
+	// The legacy PFX1 muzzle flash emitters are created on the first shot (UpdateMuzzleFlashEmitters),
+	// from the Muzzle Flash 1P/3P properties of the weapon's Fire group
+}
+
+void CWeaponComponent::UpdateMuzzleFlashEmitter(const string& effectName, string& currentEffectName, int& slot, IParticleEmitter*& pEmitter)
+{
+	if (effectName == currentEffectName && (pEmitter || effectName.empty()))
+		return;
+
+	// Effect changed (or first shot): drop the old emitter and load the new one
+	if (slot >= 0)
 	{
-		m_pPFX1MuzzleFlashEmitter1P = m_pEntity->GetParticleEmitter(m_pEntity->LoadParticleEmitter(-1, pEffect1P));
-		m_pPFX1MuzzleFlashEmitter1P->SetEffect(pEffect1P);
+		m_pEntity->FreeSlot(slot);
 	}
-	if (IParticleEffect* pEffect3P = gEnv->pParticleManager->FindEffect("weapon_fx.pistol.muzzle_flash.muzzle_flash_tp", "3PMF"))
+	slot = -1;
+	pEmitter = nullptr;
+	currentEffectName = effectName;
+
+	if (effectName.empty() || !gEnv->pParticleManager)
+		return;
+
+	if (IParticleEffect* pEffect = gEnv->pParticleManager->FindEffect(effectName.c_str(), "WeaponMuzzleFlash"))
 	{
-		m_pPFX1MuzzleFlashEmitter3P = m_pEntity->GetParticleEmitter(m_pEntity->LoadParticleEmitter(-1, pEffect3P));
-		m_pPFX1MuzzleFlashEmitter3P->SetEffect(pEffect3P);
+		slot = m_pEntity->LoadParticleEmitter(-1, pEffect);
+		pEmitter = m_pEntity->GetParticleEmitter(slot);
+		if (pEmitter)
+		{
+			pEmitter->SetEffect(pEffect);
+		}
 	}
+	else
+	{
+		CryLogAlways("[Weapon] %s: muzzle flash effect '%s' not found", m_pDisplayName.c_str(), effectName.c_str());
+	}
+}
+
+void CWeaponComponent::UpdateMuzzleFlashEmitters()
+{
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	const SWeaponFireParams params = pBehaviorComponent ? pBehaviorComponent->GetFireParams() : SWeaponFireParams();
+
+	UpdateMuzzleFlashEmitter(params.muzzleFlash1P, m_muzzleFlashEffect1P, m_muzzleFlashSlot1P, m_pPFX1MuzzleFlashEmitter1P);
+	UpdateMuzzleFlashEmitter(params.muzzleFlash3P, m_muzzleFlashEffect3P, m_muzzleFlashSlot3P, m_pPFX1MuzzleFlashEmitter3P);
 }
 
 Cry::Entity::EventFlags CWeaponComponent::GetEventMask() const 
@@ -196,6 +230,18 @@ void CWeaponComponent::ProcessEvent(const SEntityEvent& event)
 		if (m_roundReloadState != ERoundReloadState::None)
 		{
 			UpdateRoundReload(event.fParam[0]);
+		}
+
+		m_timeSinceLastShot += event.fParam[0];
+
+		// Automatic fire while the trigger is held, for the weapon in hand
+		if (m_bTriggerHeld && !m_pEntity->IsHidden() && GetOwnerPlayer())
+		{
+			const auto* pAutoBehavior = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+			if (pAutoBehavior && pAutoBehavior->GetFireParams().automatic)
+			{
+				TryFire(false);
+			}
 		}
 
 		// Automatic reload when the clip is empty: only for the weapon in hand (hidden = stowed in the inventory),
@@ -291,6 +337,8 @@ void CWeaponComponent::DoMuzzleFlash(Schematyc::ParticleEffectName effectName)
 
 void CWeaponComponent::DoLegacyPFX1MuzzleFlash()
 {
+	UpdateMuzzleFlashEmitters();
+
 	if (IEntity* pOwner = gEnv->pEntitySystem->GetEntity((EntityId)m_pItemComponent->GetOwner()))
 	{
 		if (auto* pPlayerComponent = pOwner->GetComponent<CPlayerComponent>())
@@ -447,6 +495,8 @@ void CWeaponComponent::HideOtherInventoryWeapons()
 
 void CWeaponComponent::CancelReload()
 {
+	// Also releases the trigger: a stowed weapon must not keep firing
+	m_bTriggerHeld = false;
 	m_bReloadPending = false;
 	StopRoundReload(false);
 }
@@ -510,7 +560,8 @@ void CWeaponComponent::Holster()
 	if (!m_pEntity)
 		return;
 
-	// Holstering cancels a reload in progress: the clip isn't refilled
+	// Holstering cancels a reload in progress (the clip isn't refilled) and releases the trigger
+	m_bTriggerHeld = false;
 	m_bReloadPending = false;
 	StopRoundReload(false);
 
@@ -531,13 +582,34 @@ void CWeaponComponent::InitializeAmmo()
 
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
-		m_clipSize = max(0, pBehaviorComponent->GetClipSize());
+		const SWeaponAmmoParams ammoParams = pBehaviorComponent->GetAmmoParams();
+		m_clipSize = max(0, ammoParams.clipSize);
 		m_clipAmmo = m_clipSize;
-		m_reserveAmmo = max(0, pBehaviorComponent->GetStartingReserveAmmo());
+		m_reserveAmmo = max(0, ammoParams.startingReserve);
 		m_bAmmoInitialized = true;
 
 		if (UsesAmmo())
 			LogAmmo("initialized");
+	}
+}
+
+void CWeaponComponent::PlayDryFireSound()
+{
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	if (!pOwner || !pBehaviorComponent)
+		return;
+
+	// Dry Fire Sound property of the weapon's Fire group (empty = no sound)
+	const SWeaponFireParams params = pBehaviorComponent->GetFireParams();
+	if (params.dryFireSound.empty())
+		return;
+	const char* szSound = params.dryFireSound.c_str();
+
+	// Played on the owner's audio object, like the other weapon sounds
+	if (IEntityAudioComponent* pAudio = pOwner->GetEntity()->GetOrCreateComponent<IEntityAudioComponent>())
+	{
+		pAudio->ExecuteTrigger(CryAudio::StringToId(szSound));
 	}
 }
 
@@ -591,7 +663,7 @@ void CWeaponComponent::LogAmmo(const char* szReason) const
 bool CWeaponComponent::ReloadsOneRoundAtATime() const
 {
 	const auto* pBehaviorComponent = m_pEntity ? m_pEntity->GetComponent<CWeaponBehaviorComponent>() : nullptr;
-	return pBehaviorComponent && pBehaviorComponent->ReloadsOneRoundAtATime() && UsesAmmo();
+	return pBehaviorComponent && pBehaviorComponent->GetAmmoParams().reloadOneRoundAtATime && UsesAmmo();
 }
 
 CPlayerComponent* CWeaponComponent::GetOwnerPlayer() const
@@ -627,10 +699,11 @@ void CWeaponComponent::UpdateRoundReload(float frameTime)
 	}
 
 	// Wait for the current step's firstperson fragment to end.
-	// Safety net: if it never starts or never ends (missing fragment), move on after a few seconds.
+	// Safety net: if it never starts or never ends (missing fragment), move on after the weapon's Reload Step Timeout.
 	const IActionPtr& pAction = pPlayer->GetTorso1PAction();
 	const bool bStepPlaying = pAction && (pAction->GetStatus() == IAction::Pending || pAction->GetStatus() == IAction::Installed);
-	const float maxStepTime = 3.0f;
+	const auto* pTimeoutBehavior = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	const float maxStepTime = pTimeoutBehavior ? max(0.1f, pTimeoutBehavior->GetAmmoParams().reloadStepTimeout) : 3.0f;
 
 	if (bStepPlaying && m_roundReloadStepTime < maxStepTime)
 		return;
@@ -725,14 +798,33 @@ bool CWeaponComponent::Reload()
 
 bool CWeaponComponent::StartFire()
 {
+	// Automatic weapons keep firing from the Update event while the trigger is held
+	m_bTriggerHeld = true;
+
+	return TryFire(true);
+}
+
+bool CWeaponComponent::TryFire(bool bTriggerPressed)
+{
 	if (!m_pEntity)
 		return false;
 
 	InitializeAmmo();
 
-	// Wait for the previous fire animation to finish before firing again
-	if (IsActionPlaying(EWeaponActionType::Fire))
+	const auto* pFireBehavior = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	const SWeaponFireParams fireParams = pFireBehavior ? pFireBehavior->GetFireParams() : SWeaponFireParams();
+
+	if (fireParams.fireRate > 0.0f)
+	{
+		// Fixed fire rate: the next shot can interrupt the fire animation
+		if (m_timeSinceLastShot < 60.0f / fireParams.fireRate)
+			return false;
+	}
+	else if (IsActionPlaying(EWeaponActionType::Fire))
+	{
+		// Wait for the previous fire animation to finish before firing again
 		return false;
+	}
 
 	if (UsesAmmo())
 	{
@@ -743,8 +835,18 @@ bool CWeaponComponent::StartFire()
 		}
 
 		// Can't fire while reloading or with an empty clip
-		if (IsReloading() || m_clipAmmo <= 0)
+		if (IsReloading())
 			return false;
+
+		if (m_clipAmmo <= 0)
+		{
+			// Click of the empty weapon, once per trigger pull (not every frame of an automatic burst)
+			if (bTriggerPressed)
+			{
+				PlayDryFireSound();
+			}
+			return false;
+		}
 
 		--m_clipAmmo;
 		LogAmmo("fired");
@@ -761,6 +863,16 @@ bool CWeaponComponent::StartFire()
 	}
 
 	FireShot();
+	m_timeSinceLastShot = 0.0f;
+
+	// View kick for the player holding the weapon (the shots follow the view, so recoil affects aim)
+	if (CPlayerComponent* pRecoilOwner = GetOwnerPlayer())
+	{
+		if (pRecoilOwner->IsLocalClient())
+		{
+			pRecoilOwner->AddRecoil(fireParams.recoilPitch, fireParams.recoilYaw, fireParams.recoilMaxPitch, fireParams.recoilRecovery, fireParams.recoilRecoveryDelay);
+		}
+	}
 
 	return true;
 }
@@ -784,18 +896,91 @@ namespace
 		return Matrix33::CreateRotationVDir(direction) * local;
 	}
 
-	// Bullet hole material for the surface type hit (Assets/Materials/decals/...)
-	const char* GetBulletHoleMaterial(int surfaceIndex)
+	// Type and name of the surface hit (e.g. "metal mat_metal"), used to pick bullet holes and impact effects
+	stack_string GetSurfaceDescription(int surfaceIndex)
 	{
-		const char* szSurfaceType = "";
+		stack_string description;
 
 		if (ISurfaceTypeManager* pSurfaceTypes = gEnv->p3DEngine->GetMaterialManager()->GetSurfaceTypeManager())
 		{
-			if (ISurfaceType* pSurfaceType = pSurfaceTypes->GetSurfaceType(surfaceIndex, "WeaponBulletHole"))
+			if (ISurfaceType* pSurfaceType = pSurfaceTypes->GetSurfaceType(surfaceIndex, "WeaponImpact"))
 			{
-				szSurfaceType = pSurfaceType->GetType();
+				description.Format("%s %s", pSurfaceType->GetType(), pSurfaceType->GetName());
 			}
 		}
+
+		return description;
+	}
+
+	// Impact particle effect for the surface hit (Assets/Libs/Particles/bullet.xml, "bullet.hit_<surface>.a")
+	const char* GetImpactEffectName(const char* szSurface, bool bFlesh)
+	{
+		if (bFlesh)
+			return "bullet.hit_flesh.a";
+
+		// Ordered: more specific names first
+		static const struct { const char* szKeyword; const char* szEffect; } s_effects[] =
+		{
+			{ "metal",    "bullet.hit_metal.a" },
+			{ "wood",     "bullet.hit_wood.a" },
+			{ "glass",    "bullet.hit_glass.a" },
+			{ "water",    "bullet.hit_water.a" },
+			{ "snow",     "bullet.hit_snow.a" },
+			{ "ice",      "bullet.hit_ice.a" },
+			{ "rock",     "bullet.hit_rock.a" },
+			{ "stone",    "bullet.hit_rock.a" },
+			{ "concrete", "bullet.hit_concrete.a" },
+			{ "grass",    "bullet.hit_grass.a" },
+			{ "leaf",     "bullet.hit_leaf.a" },
+			{ "leaves",   "bullet.hit_leaf.a" },
+			{ "soil",     "bullet.hit_soil.a" },
+			{ "dirt",     "bullet.hit_soil.a" },
+			{ "mud",      "bullet.hit_soil.a" },
+			{ "sand",     "bullet.hit_soil.a" },
+			{ "fabric",   "bullet.hit_fabric.a" },
+			{ "cloth",    "bullet.hit_fabric.a" },
+			{ "rubber",   "bullet.hit_rubber.a" },
+			{ "plastic",  "bullet.hit_rubber.a" },
+			{ "flesh",    "bullet.hit_flesh.a" },
+		};
+
+		for (const auto& entry : s_effects)
+		{
+			if (CryStringUtils::stristr(szSurface, entry.szKeyword))
+				return entry.szEffect;
+		}
+
+		return "bullet.hit_default.a";
+	}
+
+	void SpawnImpactEffect(const ray_hit& hit, bool bFlesh, float scale)
+	{
+		if (!gEnv->pParticleManager)
+			return;
+
+		const char* szEffect = GetImpactEffectName(GetSurfaceDescription(hit.surface_idx).c_str(), bFlesh);
+
+		IParticleEffect* pEffect = gEnv->pParticleManager->FindEffect(szEffect, "WeaponImpact");
+		if (!pEffect)
+			pEffect = gEnv->pParticleManager->FindEffect("bullet.hit_default.a", "WeaponImpact");
+
+		if (pEffect)
+		{
+			// Oriented along the surface normal, so sparks and dust fly out of the surface
+			pEffect->Spawn(ParticleLoc(hit.pt, hit.n, scale));
+		}
+
+		if (g_pGameCVars && g_pGameCVars->g_weaponDebugHits)
+		{
+			CryLogAlways("[Weapon] Impact effect '%s' (surface '%s')%s", szEffect, GetSurfaceDescription(hit.surface_idx).c_str(), pEffect ? "" : " NOT FOUND");
+		}
+	}
+
+	// Bullet hole material for the surface type hit (Assets/Materials/decals/...)
+	const char* GetBulletHoleMaterial(int surfaceIndex)
+	{
+		const stack_string surface = GetSurfaceDescription(surfaceIndex);
+		const char* szSurfaceType = surface.c_str();
 
 		if (CryStringUtils::stristr(szSurfaceType, "metal"))
 			return "Materials/decals/metal/bulletdecal";
@@ -825,14 +1010,14 @@ namespace
 		return nullptr;
 	}
 
-	void SpawnBulletHole(const ray_hit& hit, const Vec3& direction, float size)
+	void SpawnBulletHole(const ray_hit& hit, const Vec3& direction, float size, float lifetime)
 	{
 		CryEngineDecalInfo decal;
 		decal.vPos = hit.pt;
 		decal.vNormal = hit.n;
 		decal.vHitDirection = direction;
 		decal.fSize = size;
-		decal.fLifeTime = 60.0f;
+		decal.fLifeTime = max(0.1f, lifetime);
 		// Random rotation so the holes don't all look the same
 		decal.fAngle = cry_random(0.0f, gf_PI2);
 		decal.bSkipOverlappingTest = true;
@@ -940,7 +1125,13 @@ void CWeaponComponent::FireShot()
 		// Bullet holes on surfaces, not on characters (those will get blood/wound effects)
 		if (!bDamaged && params.bulletHoleSize > 0.0f)
 		{
-			SpawnBulletHole(hit, direction, params.bulletHoleSize);
+			SpawnBulletHole(hit, direction, params.bulletHoleSize, params.bulletHoleLifetime);
+		}
+
+		// Impact particles: per surface type, flesh on targets with health
+		if (params.impactEffectScale > 0.0f)
+		{
+			SpawnImpactEffect(hit, bDamaged, params.impactEffectScale);
 		}
 
 		if (pDebug)
@@ -965,6 +1156,8 @@ void CWeaponComponent::FireShot()
 }
 void CWeaponComponent::StopFire()
 {
+	m_bTriggerHeld = false;
+
 	if (!m_pEntity)
 		return;
 

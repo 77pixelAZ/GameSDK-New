@@ -6,6 +6,7 @@
 #include "Weapon.h"
 #include "Weapons/Pistol.h"
 #include "Weapons/Shotgun.h"
+#include "Weapons/Rifle.h"
 
 #include <CrySchematyc/Env/IEnvRegistrar.h>
 #include <CrySchematyc/Env/Elements/EnvComponent.h>
@@ -74,6 +75,8 @@ const char* CAmmoPickupComponent::GetModelPath() const
 	{
 	case EAmmoPickupType::Shotgun:
 		return "Objects/Weapons/shotgun/shotgun_tp.cgf";
+	case EAmmoPickupType::Rifle:
+		return "Objects/Weapons/rifle/rifle_tp.cgf";
 	case EAmmoPickupType::Pistol:
 	default:
 		return "Objects/Weapons/pistol/pistol_tp.cgf";
@@ -86,7 +89,16 @@ int CAmmoPickupComponent::GetAmount() const
 		return m_amount;
 
 	// Defaults: two clips' worth of rounds
-	return m_ammoType == EAmmoPickupType::Shotgun ? 16 : 18;
+	switch (m_ammoType)
+	{
+	case EAmmoPickupType::Shotgun:
+		return 16;
+	case EAmmoPickupType::Rifle:
+		return 60;
+	case EAmmoPickupType::Pistol:
+	default:
+		return 18;
+	}
 }
 
 void CAmmoPickupComponent::ApplyModel()
@@ -210,7 +222,8 @@ bool CAmmoPickupComponent::TryGiveAmmo(IEntity* pPlayerEntity)
 
 		const bool bMatchingWeapon =
 			(m_ammoType == EAmmoPickupType::Pistol && pItem->GetComponent<CPistolBehaviorComponent>()) ||
-			(m_ammoType == EAmmoPickupType::Shotgun && pItem->GetComponent<CShotgunBehaviorComponent>());
+			(m_ammoType == EAmmoPickupType::Shotgun && pItem->GetComponent<CShotgunBehaviorComponent>()) ||
+			(m_ammoType == EAmmoPickupType::Rifle && pItem->GetComponent<CRifleBehaviorComponent>());
 
 		CWeaponComponent* pWeapon = pItem->GetComponent<CWeaponComponent>();
 		if (!bMatchingWeapon || !pWeapon)

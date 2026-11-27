@@ -1,6 +1,7 @@
 ﻿// Copyright 2017-2020 Crytek GmbH / Crytek Group. All rights reserved.
 #include "StdAfx.h"
 #include "Player.h"
+#include <CryMath/Random.h>
 #include "Bullet.h"
 #include "SpawnPoint.h"
 #include "GamePlugin.h"
@@ -567,6 +568,8 @@ void CPlayerComponent::ProcessEvent(const SEntityEvent& event)
 
 		if (IsLocalClient())
 		{
+			UpdateRecoil(frameTime);
+
 			// Update the camera component offset
 			UpdateCamera(frameTime);
 
@@ -989,7 +992,7 @@ void CPlayerComponent::UpdateCamera(float frameTime)
 
 	// Start with changing view rotation to the requested mouse look orientation
 	Matrix34 localTransform = IDENTITY;
-	localTransform.SetRotation33((Matrix33(m_pEntity->GetWorldRotation().GetInverted()) * CCamera::CreateOrientationYPR(ypr)) * Matrix33(m_additiveLookOrientation));
+	localTransform.SetRotation33((Matrix33(m_pEntity->GetWorldRotation().GetInverted()) * CCamera::CreateOrientationYPR(ypr)) * Matrix33(m_additiveLookOrientation) * GetRecoilRotation());
 
 	float viewOffsetForward;
 	float viewOffsetUp;
@@ -1159,11 +1162,45 @@ void CPlayerComponent::GetAimRay(Vec3& origin, Vec3& direction) const
 
 	// Same view rotation and eye offset as UpdateCamera, rebuilt in world space from the networked look orientation
 	const Ang3 ypr = CCamera::CreateAnglesYPR(Matrix33(m_lookOrientation));
-	const Matrix33 viewRotation = CCamera::CreateOrientationYPR(ypr) * Matrix33(m_additiveLookOrientation);
+	const Matrix33 viewRotation = CCamera::CreateOrientationYPR(ypr) * Matrix33(m_additiveLookOrientation) * GetRecoilRotation();
 	const float baseViewHeight = m_bCrouching ? m_baseViewHeightCrouching : m_baseViewHeight;
 
 	origin = m_pEntity->GetWorldPos() + Vec3(0.0f, 0.0f, baseViewHeight) + viewRotation.GetColumn2() * m_torsoViewHeight;
 	direction = viewRotation.GetColumn1().GetNormalized();
+}
+
+void CPlayerComponent::AddRecoil(float pitch, float yaw, float maxPitch, float recoverySpeed, float recoveryDelay)
+{
+	m_recoilRecoveryDelay = max(0.0f, recoveryDelay);
+
+	m_recoilPitch = min(m_recoilPitch + DEG2RAD(max(0.0f, pitch)), DEG2RAD(max(0.0f, maxPitch)));
+
+	if (yaw > 0.0f)
+	{
+		m_recoilYaw += DEG2RAD(cry_random(-yaw, yaw));
+	}
+
+	m_recoilRecoverySpeed = DEG2RAD(max(0.0f, recoverySpeed));
+	m_timeSinceRecoil = 0.0f;
+}
+
+void CPlayerComponent::UpdateRecoil(float frameTime)
+{
+	m_timeSinceRecoil += frameTime;
+	if (m_timeSinceRecoil < m_recoilRecoveryDelay)
+		return;
+
+	// Move back towards zero along the current kick direction, so pitch and yaw return together
+	const Vec2 kick(m_recoilPitch, m_recoilYaw);
+	const float length = kick.GetLength();
+	if (length <= 0.0f)
+		return;
+
+	const float newLength = max(0.0f, length - m_recoilRecoverySpeed * frameTime);
+	const Vec2 newKick = kick * (newLength / length);
+
+	m_recoilPitch = newKick.x;
+	m_recoilYaw = newKick.y;
 }
 
 void CPlayerComponent::DrawAmmoHUD()
@@ -1180,10 +1217,12 @@ void CPlayerComponent::DrawAmmoHUD()
 	if (!pWeaponComponent->UsesAmmo())
 		return;
 
-	// Counter-Strike style: amber numbers in the bottom right corner, red when the clip is empty.
-	const ColorF amber(1.0f, 0.63f, 0.0f, 0.85f);
-	const ColorF red(1.0f, 0.1f, 0.1f, 0.85f);
-	const ColorF& color = pWeaponComponent->GetClipAmmo() > 0 ? amber : red;
+	// Ammo HUD property of the Player (Schematyc): by default Counter-Strike style amber numbers
+	// in the bottom right corner, red when the clip is empty
+	if (!m_ammoHUD.enabled)
+		return;
+
+	const ColorF& color = pWeaponComponent->GetClipAmmo() > 0 ? m_ammoHUD.color : m_ammoHUD.emptyColor;
 
 	// Calibrated in the editor (both windowed viewport and fullscreen) for CRYENGINE 5.7:
 	// - WITH eDrawText_800x600 the position is in real pixels of the game viewport (overlay)
@@ -1195,9 +1234,9 @@ void CPlayerComponent::DrawAmmoHUD()
 	const float viewportWidth = (float)gEnv->pRenderer->GetOverlayWidth();
 	const float viewportHeight = (float)gEnv->pRenderer->GetOverlayHeight();
 
-	const float posX = viewportWidth * 0.985f;
-	const float posY = viewportHeight * 0.945f;
-	const float fontSize = 2.2f;
+	const float posX = viewportWidth * m_ammoHUD.positionX;
+	const float posY = viewportHeight * m_ammoHUD.positionY;
+	const float fontSize = m_ammoHUD.fontSize;
 
 	const EDrawTextFlags flags = (EDrawTextFlags)(eDrawText_2D | eDrawText_800x600 | eDrawText_Right);
 
@@ -1696,68 +1735,61 @@ void CPlayerComponent::SetCharacterThirdPerson(bool thirdperson)
 	}
 }
 
-void CPlayerComponent::SpawnDefaultWeapon()
+IEntity* CPlayerComponent::SpawnWeaponIntoInventory(const Schematyc::EntityClassName& weaponClass)
 {
-	IEntityClass* pClass = gEnv->pEntitySystem->GetClassRegistry()->FindClass(m_defaultWeapon.value);
+	IEntityClass* pClass = gEnv->pEntitySystem->GetClassRegistry()->FindClass(weaponClass.value);
 
-	// Don't try to spawn weapon if we can't find the class
+	// Don't try to spawn a weapon if we can't find the class (e.g. the property is left empty)
 	if (!pClass)
-		return;
+		return nullptr;
 
 	SEntitySpawnParams spawnParams;
 	spawnParams.pClass = pClass;
-	spawnParams.sName = m_defaultWeapon.value;
+	spawnParams.sName = weaponClass.value;
 	spawnParams.vPosition = GetWorldTransformMatrix().GetTranslation();
 
-	// Spawn weapon on the server
+	// Spawn the weapon on the server
 	// TODO: Make AddToInventory function in ItemComponent to organise this
-	if (IEntity* pEntity = gEnv->pEntitySystem->SpawnEntity(spawnParams))
+	IEntity* pEntity = gEnv->pEntitySystem->SpawnEntity(spawnParams);
+	if (!pEntity)
+		return nullptr;
+
+	m_pInventoryComponent->AddItem(Schematyc::ExplicitEntityId(pEntity->GetId()));
+
+	// Tell other clients to add the item to inventory
+	if (auto* pWeaponComponent = pEntity->GetComponent<CWeaponComponent>())
 	{
-		m_pInventoryComponent->AddItem(Schematyc::ExplicitEntityId(pEntity->GetId()));
-
-		// Tell other clients to add the item to inventory
-		if (auto* pWeaponComponent = pEntity->GetComponent<CWeaponComponent>())
-		{
-			pWeaponComponent->NetMarkAspectsDirty(CItemComponent::ItemAspect);
-		}
-
-		m_pActiveWeapon = pEntity->GetId();
-
-		CryLogAlways("MY ENTITY SPAWNED ID %u", pEntity->GetId());
-
-		// Equip the player's weapon on the server, NetSerialize will handle it for clients
-		if (IEntity* pWeaponEntity = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon))
-		{
-			pWeaponEntity->GetComponent<CWeaponComponent>()->Equip();
-		}
+		pWeaponComponent->NetMarkAspectsDirty(CItemComponent::ItemAspect);
 	}
 
-	IEntityClass* pClass2 = gEnv->pEntitySystem->GetClassRegistry()->FindClass(m_defaultWeapon2.value);
+	CryLogAlways("Spawned weapon %s (entity %u)", weaponClass.value.c_str(), pEntity->GetId());
 
-	if (!pClass2)
-		return;
+	// Not equipped yet: keep it hidden until it's switched to (Equip shows it again)
+	pEntity->Hide(true);
 
-	SEntitySpawnParams spawnParams2;
-	spawnParams2.pClass = pClass2;
-	spawnParams2.sName = m_defaultWeapon2.value;
-	spawnParams2.vPosition = GetWorldTransformMatrix().GetTranslation();
+	return pEntity;
+}
 
-	// Spawn the second weapon on the server
-	// TODO: Make AddToInventory function in ItemComponent to organise this
-	if (IEntity* pEntity = gEnv->pEntitySystem->SpawnEntity(spawnParams2))
+void CPlayerComponent::SpawnDefaultWeapon()
+{
+	// The first default weapon is equipped, the others go into the inventory (switch weapon cycles through them)
+	const Schematyc::EntityClassName* defaultWeapons[] = { &m_defaultWeapon, &m_defaultWeapon2, &m_defaultWeapon3 };
+
+	bool bEquipped = false;
+	for (const Schematyc::EntityClassName* pWeaponClass : defaultWeapons)
 	{
-		m_pInventoryComponent->AddItem(Schematyc::ExplicitEntityId(pEntity->GetId()));
+		IEntity* pEntity = SpawnWeaponIntoInventory(*pWeaponClass);
+		if (!pEntity || bEquipped)
+			continue;
 
-		// Tell other clients to add the item to inventory
+		m_pActiveWeapon = pEntity->GetId();
+		bEquipped = true;
+
+		// Equip the player's weapon on the server, NetSerialize will handle it for clients
 		if (auto* pWeaponComponent = pEntity->GetComponent<CWeaponComponent>())
 		{
-			pWeaponComponent->NetMarkAspectsDirty(CItemComponent::ItemAspect);
+			pWeaponComponent->Equip();
 		}
-
-		CryLogAlways("MY SECOND ENTITY SPAWNED ID %u", pEntity->GetId());
-
-		// Not equipped yet: keep it hidden until it's switched to (Equip shows it again)
-		pEntity->Hide(true);
 	}
 }
 

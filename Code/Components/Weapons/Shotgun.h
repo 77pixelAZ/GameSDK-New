@@ -24,11 +24,23 @@ public:
 		desc.SetComponentFlags({ IEntityComponent::EFlags::HideFromInspector, IEntityComponent::EFlags::Singleton });
 		desc.AddBase<CWeaponBehaviorComponent>();
 
+		desc.AddMember(&CShotgunBehaviorComponent::m_ammoParams, 'ammo', "AmmoParams", "Ammo", "Ammo parameters of the shotgun", GetDefaultAmmoParams());
 		desc.AddMember(&CShotgunBehaviorComponent::m_fireParams, 'fire', "FireParams", "Fire", "Firing parameters of the shotgun", GetDefaultFireParams());
 	}
 
-	// Default shotgun firing parameters: damage 12 per pellet, 8 pellets, 4 degrees spread, 40 m range, impulse 15 per pellet, 5 cm bullet holes
-	static SWeaponFireParams GetDefaultFireParams() { return SWeaponFireParams(12, 8, 4.0f, 40.0f, 15.0f, 0.05f); }
+	// Default shotgun ammo: 8 round clip, 32 in reserve, reloaded one shell at a time
+	static SWeaponAmmoParams GetDefaultAmmoParams() { return SWeaponAmmoParams(8, 32, true); }
+
+	// Default shotgun firing parameters: damage 12 per pellet, 8 pellets, 4 degrees spread, 40 m range, impulse 15 per pellet, 5 cm bullet holes, impact effects at 0.2 scale
+	// Recoil: 7 degrees up and up to 1.5 sideways per shot, max 20 up, recovers at 14 degrees/s
+	// The shotgun's own dry fire trigger is silent in SDL Mixer (do_nothing.ogg), so the rifle one is used
+	static SWeaponFireParams GetDefaultFireParams()
+	{
+		return SWeaponFireParams(12, 8, 4.0f, 40.0f, 15.0f, 0.05f, 0.2f)
+			.SetRecoil(7.0f, 1.5f, 20.0f, 14.0f)
+			.SetMuzzleFlash("weapon_fx.scar.muzzle_flash.muzzle_flash_fp", "weapon_fx.scar.muzzle_flash.muzzle_flash_tp")
+			.SetDryFireSound("Play_w_rifle_dryfire_fp");
+	}
 	// ~IEntityComponent
 
 	virtual void Equip() override;
@@ -42,12 +54,10 @@ public:
 	virtual void StartAltFire() override;
 	virtual void StopAltFire() override;
 
-	virtual int GetClipSize() const override { return 8; }
-	virtual int GetStartingReserveAmmo() const override { return 32; }
-	virtual bool ReloadsOneRoundAtATime() const override { return true; }
-
+	virtual SWeaponAmmoParams GetAmmoParams() const override { return m_ammoParams; }
 	virtual SWeaponFireParams GetFireParams() const override { return m_fireParams; }
 
 protected:
+	SWeaponAmmoParams m_ammoParams = GetDefaultAmmoParams();
 	SWeaponFireParams m_fireParams = GetDefaultFireParams();
 };

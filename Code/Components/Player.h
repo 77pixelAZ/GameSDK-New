@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Inventory.h"
+#include "AmmoHUDParams.h"
 
 #include <array>
 #include <numeric>
@@ -206,6 +207,8 @@ public:
 		// TODO: Let GameRules control default player weapons instead of setting them here
 		desc.AddMember(&CPlayerComponent::m_defaultWeapon, 'dwep', "DefaultWeapon", "Default Weapon", "Weapon that the player spawns with", "");
 		desc.AddMember(&CPlayerComponent::m_defaultWeapon2, 'dwp2', "DefaultWeapon2", "Default Weapon 2", "Second weapon that the player spawns with", "");
+		desc.AddMember(&CPlayerComponent::m_defaultWeapon3, 'dwp3', "DefaultWeapon3", "Default Weapon 3", "Third weapon that the player spawns with", "");
+		desc.AddMember(&CPlayerComponent::m_ammoHUD, 'ahud', "AmmoHUD", "Ammo HUD", "Position, size and colors of the ammo counter", SAmmoHUDParams());
 	}
 
 	void OnReadyForGameplayOnServer(bool firstSpawn);
@@ -220,6 +223,20 @@ protected:
 	void UpdateCamera(float frameTime);
 	// Draws the ammo counter (clip | reserve) in the bottom right corner for the local player
 	void DrawAmmoHUD();
+	// Brings the recoil kick back towards zero over time
+	void UpdateRecoil(float frameTime);
+	// Rotation the recoil currently adds to the view (camera space: pitch around X, yaw around Z)
+	Matrix33 GetRecoilRotation() const { return Matrix33::CreateRotationXYZ(Ang3(m_recoilPitch, 0.0f, m_recoilYaw)); }
+
+	// Current recoil kick, in radians
+	float m_recoilPitch = 0.0f;
+	float m_recoilYaw = 0.0f;
+	// Recovery speed of the last weapon fired, in radians per second
+	float m_recoilRecoverySpeed = 0.0f;
+	// Time since the last kick: the view only starts recovering after a short pause in firing (the weapon's
+	// Recoil Recovery Delay), otherwise an automatic weapon's recovery would cancel out its own recoil
+	float m_timeSinceRecoil = 0.0f;
+	float m_recoilRecoveryDelay = 0.15f;
 
 	void HandleInputFlagChange(CEnumFlags<EInputFlag> flags, CEnumFlags<EActionActivationMode> activationMode, EInputFlagType type = EInputFlagType::Hold);
 
@@ -227,6 +244,8 @@ protected:
 	void InitializeLocalPlayer();
 
 	void SpawnDefaultWeapon();
+	// Spawns a weapon of the given class, adds it to the inventory and hides it (not equipped)
+	IEntity* SpawnWeaponIntoInventory(const Schematyc::EntityClassName& weaponClass);
 
 	// Start remote method declarations
 protected:
@@ -369,6 +388,8 @@ protected:
 	EntityId m_pActiveWeapon;
 	Schematyc::EntityClassName m_defaultWeapon;
 	Schematyc::EntityClassName m_defaultWeapon2;
+	Schematyc::EntityClassName m_defaultWeapon3;
+	SAmmoHUDParams m_ammoHUD;
 
 	bool GetActionMapsFromProfile();
 
@@ -433,6 +454,11 @@ public:
 	// Start and direction of a shot: the firstperson camera for the local player (hits land under the crosshair),
 	// otherwise the eye position and the networked look orientation (e.g. remote players on the server)
 	void GetAimRay(Vec3& origin, Vec3& direction) const;
+
+	// Kicks the view after a shot: pitch up (accumulated up to maxPitch) plus a random sideways kick within +-yaw.
+	// The view recovers back to where it was aimed at recoverySpeed, recoveryDelay seconds after the last kick.
+	// Angles in degrees, speed in degrees per second.
+	void AddRecoil(float pitch, float yaw, float maxPitch, float recoverySpeed, float recoveryDelay);
 
 	// Action currently queued on the firstperson torso scope (Scope_2), used to know when a weapon fragment has finished
 	const IActionPtr& GetTorso1PAction() const { return m_pTorso1PAction; }

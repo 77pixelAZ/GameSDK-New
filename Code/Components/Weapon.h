@@ -141,8 +141,16 @@ protected:
 	Cry::DefaultComponents::CAdvancedAnimationComponent* m_pAnimationComponent = nullptr;
 
 	// PFX1 particle emitters
-	IParticleEmitter* m_pPFX1MuzzleFlashEmitter1P;
-	IParticleEmitter* m_pPFX1MuzzleFlashEmitter3P;
+	IParticleEmitter* m_pPFX1MuzzleFlashEmitter1P = nullptr;
+	IParticleEmitter* m_pPFX1MuzzleFlashEmitter3P = nullptr;
+	// Effect names and entity slots of the muzzle flash emitters, reloaded when the Fire group's effects change
+	string m_muzzleFlashEffect1P;
+	string m_muzzleFlashEffect3P;
+	int m_muzzleFlashSlot1P = -1;
+	int m_muzzleFlashSlot3P = -1;
+
+	void UpdateMuzzleFlashEmitters();
+	void UpdateMuzzleFlashEmitter(const string& effectName, string& currentEffectName, int& slot, IParticleEmitter*& pEmitter);
 
 	Schematyc::CSharedString PFX1MuzzleFlashEffect1P;
 	Schematyc::CSharedString MuzzleFlashAttachment1P;
@@ -164,6 +172,15 @@ protected:
 
 	// Hitscan shot: one raycast per pellet from the owner's view, spread in a cone, damage applied on the server
 	void FireShot();
+	// Click played when trying to fire with an empty clip
+	void PlayDryFireSound();
+	// Fires one shot if the weapon can (fire rate / fire animation, reload, ammo).
+	// bTriggerPressed is false for the repeated shots of an automatic weapon while the trigger is held.
+	bool TryFire(bool bTriggerPressed);
+
+	// Automatic fire
+	bool m_bTriggerHeld = false;
+	float m_timeSinceLastShot = 1000.0f;
 
 	// One round at a time reload (pump shotgun): begin_reload -> reload_shell (one per round) -> exit_reload
 	enum class ERoundReloadState

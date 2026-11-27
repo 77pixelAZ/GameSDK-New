@@ -145,7 +145,7 @@
     <userDocumentation author="User" description=""/>
     <extensions>
      <Graph>
-      <pos x="589" y="-960"/>
+      <pos x="251" y="-591"/>
       <nodes>
        <element key="8dd3f09a-e577-40f0-855e-1130a2e32ff5" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
         <value guid="8dd3f09a-e577-40f0-855e-1130a2e32ff5" objectGUID="">
@@ -354,7 +354,9 @@
     <children />
    </element>
    <element elementType="ComponentInstance" guid="cd73de9a-a5dd-447a-b137-21f47e2cdb8e" name="Pistol" Schematyc::EMPEnv="clientserver" accessor="Private" typeGUID="c5416b0c-4b55-456d-8b0b-26fe7cd9dd5a">
-    <properties />
+    <properties>
+     <FireParams damage="25" pellets="1" spreadAngle="0.5" range="150" impactImpulse="30" bulletHoleSize="0.079999998" impactEffectScale="0.2" dryFireSound=""/>
+    </properties>
     <extensions />
     <children />
    </element>

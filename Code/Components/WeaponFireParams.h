@@ -2,6 +2,8 @@
 
 #include <CrySchematyc/Reflection/TypeDesc.h>
 #include <CrySerialization/IArchive.h>
+#include <CrySerialization/STL.h>
+#include <CrySerialization/Decorators/ResourcesAudio.h>
 
 // Firing parameters of a weapon, exposed as a property of each weapon behavior component (Pistol, Shotgun, ...)
 // so they can be tuned per weapon in the Schematyc editor.
@@ -19,11 +21,57 @@ struct SWeaponFireParams
 	float impactImpulse = 30.0f;
 	// Size of the bullet hole left by each pellet on surfaces, in meters (0 = no bullet holes)
 	float bulletHoleSize = 0.08f;
+	// How long bullet holes stay, in seconds
+	float bulletHoleLifetime = 60.0f;
+	// Size of the impact particle effect (sparks, dust, splinters...) of each pellet (0 = no impact effects)
+	float impactEffectScale = 1.0f;
+	// Audio trigger played when firing with an empty clip (empty = no sound)
+	string dryFireSound;
+	// Keeps firing while the trigger is held
+	bool automatic = false;
+	// Maximum rounds per minute (0 = the next shot waits for the fire animation to finish)
+	float fireRate = 0.0f;
+	// Recoil: how far each shot kicks the view up, in degrees
+	float recoilPitch = 0.0f;
+	// Recoil: maximum random sideways kick of each shot, in degrees (left or right)
+	float recoilYaw = 0.0f;
+	// Recoil: maximum total upward kick accumulated by consecutive shots, in degrees
+	float recoilMaxPitch = 10.0f;
+	// Recoil: speed the view returns to where it was aimed, in degrees per second
+	float recoilRecovery = 10.0f;
+	// Recoil: pause after the last shot before the view starts recovering, in seconds
+	// (keeps automatic fire from recovering its own recoil while still firing)
+	float recoilRecoveryDelay = 0.15f;
+	// Legacy (PFX1) muzzle flash effects in firstperson and thirdperson (empty = no muzzle flash)
+	string muzzleFlash1P = "weapon_fx.pistol.muzzle_flash.muzzle_flash_fp";
+	string muzzleFlash3P = "weapon_fx.pistol.muzzle_flash.muzzle_flash_tp";
 
 	SWeaponFireParams() = default;
-	SWeaponFireParams(int damage_, int pellets_, float spreadAngle_, float range_, float impactImpulse_, float bulletHoleSize_)
-		: damage(damage_), pellets(pellets_), spreadAngle(spreadAngle_), range(range_), impactImpulse(impactImpulse_), bulletHoleSize(bulletHoleSize_)
+	SWeaponFireParams(int damage_, int pellets_, float spreadAngle_, float range_, float impactImpulse_, float bulletHoleSize_, float impactEffectScale_ = 1.0f)
+		: damage(damage_), pellets(pellets_), spreadAngle(spreadAngle_), range(range_), impactImpulse(impactImpulse_), bulletHoleSize(bulletHoleSize_), impactEffectScale(impactEffectScale_)
 	{}
+
+	SWeaponFireParams& SetRecoil(float pitch, float yaw, float maxPitch, float recovery)
+	{
+		recoilPitch = pitch;
+		recoilYaw = yaw;
+		recoilMaxPitch = maxPitch;
+		recoilRecovery = recovery;
+		return *this;
+	}
+
+	SWeaponFireParams& SetMuzzleFlash(const char* szEffect1P, const char* szEffect3P)
+	{
+		muzzleFlash1P = szEffect1P;
+		muzzleFlash3P = szEffect3P;
+		return *this;
+	}
+
+	SWeaponFireParams& SetDryFireSound(const char* szTrigger)
+	{
+		dryFireSound = szTrigger;
+		return *this;
+	}
 
 	bool operator==(const SWeaponFireParams& other) const
 	{
@@ -32,7 +80,19 @@ struct SWeaponFireParams
 			&& spreadAngle == other.spreadAngle
 			&& range == other.range
 			&& impactImpulse == other.impactImpulse
-			&& bulletHoleSize == other.bulletHoleSize;
+			&& bulletHoleSize == other.bulletHoleSize
+			&& bulletHoleLifetime == other.bulletHoleLifetime
+			&& impactEffectScale == other.impactEffectScale
+			&& dryFireSound == other.dryFireSound
+			&& automatic == other.automatic
+			&& fireRate == other.fireRate
+			&& recoilPitch == other.recoilPitch
+			&& recoilYaw == other.recoilYaw
+			&& recoilMaxPitch == other.recoilMaxPitch
+			&& recoilRecovery == other.recoilRecovery
+			&& recoilRecoveryDelay == other.recoilRecoveryDelay
+			&& muzzleFlash1P == other.muzzleFlash1P
+			&& muzzleFlash3P == other.muzzleFlash3P;
 	}
 
 	void Serialize(Serialization::IArchive& archive)
@@ -43,6 +103,18 @@ struct SWeaponFireParams
 		archive(range, "range", "Range (m)");
 		archive(impactImpulse, "impactImpulse", "Impact Impulse");
 		archive(bulletHoleSize, "bulletHoleSize", "Bullet Hole Size (m)");
+		archive(bulletHoleLifetime, "bulletHoleLifetime", "Bullet Hole Lifetime (s)");
+		archive(impactEffectScale, "impactEffectScale", "Impact Effect Scale");
+		archive(Serialization::AudioTrigger(dryFireSound), "dryFireSound", "Dry Fire Sound");
+		archive(automatic, "automatic", "Automatic");
+		archive(fireRate, "fireRate", "Fire Rate (rounds/min, 0 = animation)");
+		archive(recoilPitch, "recoilPitch", "Recoil Up per Shot (degrees)");
+		archive(recoilYaw, "recoilYaw", "Recoil Sideways per Shot (degrees)");
+		archive(recoilMaxPitch, "recoilMaxPitch", "Recoil Max Up (degrees)");
+		archive(recoilRecovery, "recoilRecovery", "Recoil Recovery (degrees/s)");
+		archive(recoilRecoveryDelay, "recoilRecoveryDelay", "Recoil Recovery Delay (s)");
+		archive(muzzleFlash1P, "muzzleFlash1P", "Muzzle Flash 1P (PFX1 effect)");
+		archive(muzzleFlash3P, "muzzleFlash3P", "Muzzle Flash 3P (PFX1 effect)");
 	}
 
 	static void ReflectType(Schematyc::CTypeDesc<SWeaponFireParams>& desc)
