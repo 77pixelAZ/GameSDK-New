@@ -1,5 +1,5 @@
 <Level WaterColor="16711680" SandboxVersion="1.0.0.0">
- <View ViewerPos="504.32846,518.02014,33.749317" ViewerAngles="0.050000027,-2.7939677e-08,1.7941021"/>
+ <View ViewerPos="506.71979,517.11188,33.749599" ViewerAngles="-0.029999811,-9.778887e-08,1.4811083"/>
  <Fog Fog="" Terrain="" EnvState="" VolFogShadows="" VolumetricCloud="" Ocean="" OceanAnimation="" DynTexSource=""/>
  <Missions Current="Mission0">
   <Mission Name="Mission0" Description="" PlayerEquipPack="" Script="" MissionTime="12:00">

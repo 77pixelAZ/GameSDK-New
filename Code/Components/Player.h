@@ -232,6 +232,23 @@ protected:
 	// The result is applied to the arms in camera space
 	QuatT UpdateWeaponView(float frameTime, const QuatT& armsInCamera);
 
+	// Pose capture of the firstperson character (console command g_capturePose1P), used by the Blender arms rig
+	// (Assets/Animations/Rigs/arms_1p) to start custom animations from the poses of the game
+	struct SPoseCapture
+	{
+		string name;
+		float duration = 0.0f;
+		float time = 0.0f;
+		std::vector<float> times;
+		std::vector<std::vector<QuatT>> frames;
+	};
+	std::unique_ptr<SPoseCapture> m_pPoseCapture;
+	void UpdatePoseCapture(float frameTime);
+	static void CmdCapturePose1P(IConsoleCmdArgs* pArgs);
+public:
+	void StartPoseCapture(const char* szName, float duration);
+private:
+
 	// 0 = weapon at the hip, 1 = aiming down the sights
 	float m_aimBlend = 0.0f;
 	// Last movement that put the sights in front of the eye, kept while lowering the weapon

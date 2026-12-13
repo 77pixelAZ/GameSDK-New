@@ -16,6 +16,8 @@
 #include <CryNetwork/Rmi.h>
 #include <CryCore/Platform/IPlatformOS.h>
 #include <CryAction/IMaterialEffects.h>
+#include <CrySystem/ConsoleRegistration.h>
+#include <CrySystem/IProjectManager.h>
 
 #include <cmath>
 
@@ -277,6 +279,16 @@ void CPlayerComponent::Initialize()
 
 void CPlayerComponent::InitializeLocalPlayer()
 {
+	static bool s_bPoseCaptureRegistered = false;
+	if (gEnv->pConsole && !s_bPoseCaptureRegistered)
+	{
+		s_bPoseCaptureRegistered = true;
+		REGISTER_COMMAND("g_capturePose1P", CmdCapturePose1P, VF_CHEAT,
+			"Records the firstperson character's skeleton for the Blender arms rig.\n"
+			"Usage: g_capturePose1P <name> [seconds]  (0 or no seconds = one frame)\n"
+			"Writes Animations/Rigs/arms_1p/captures/<name>.json in the project's assets");
+	}
+
 	// Set the playermodel to always update when out of view
 	if (ICharacterInstance* pCharacter = m_pAnimationComponent3P->GetCharacter())
 	{
@@ -586,6 +598,8 @@ void CPlayerComponent::ProcessEvent(const SEntityEvent& event)
 
 			// Update the camera component offset
 			UpdateCamera(frameTime);
+
+			UpdatePoseCapture(frameTime);
 
 			DrawAmmoHUD();
 		}
@@ -2244,4 +2258,105 @@ void CPlayerComponent::HandleInputFlagChange(const CEnumFlags<EInputFlag> flags,
 	{
 		NetMarkAspectsDirty(InputAspect);
 	}
+}
+
+void CPlayerComponent::CmdCapturePose1P(IConsoleCmdArgs* pArgs)
+{
+	if (pArgs->GetArgCount() < 2)
+	{
+		CryLogAlways("Usage: g_capturePose1P <name> [seconds]");
+		return;
+	}
+
+	const float duration = pArgs->GetArgCount() > 2 ? max(0.0f, (float)atof(pArgs->GetArg(2))) : 0.0f;
+
+	// The local player
+	IEntityItPtr pIt = gEnv->pEntitySystem->GetEntityIterator();
+	while (IEntity* pEntity = pIt->Next())
+	{
+		CPlayerComponent* pPlayer = pEntity->GetComponent<CPlayerComponent>();
+		if (pPlayer && pPlayer->IsLocalClient())
+		{
+			pPlayer->StartPoseCapture(pArgs->GetArg(1), duration);
+			return;
+		}
+	}
+	CryLogAlways("[PoseCapture] no local player (enter game mode first)");
+}
+
+void CPlayerComponent::StartPoseCapture(const char* szName, float duration)
+{
+	m_pPoseCapture.reset(new SPoseCapture());
+	m_pPoseCapture->name = szName;
+	m_pPoseCapture->duration = duration;
+	CryLogAlways("[PoseCapture] recording '%s' for %.2f s", szName, duration);
+}
+
+void CPlayerComponent::UpdatePoseCapture(float frameTime)
+{
+	if (!m_pPoseCapture)
+		return;
+
+	ICharacterInstance* pCharacter = m_pAnimationComponent1P ? m_pAnimationComponent1P->GetCharacter() : nullptr;
+	if (!pCharacter)
+	{
+		CryLogAlways("[PoseCapture] no firstperson character");
+		m_pPoseCapture.reset();
+		return;
+	}
+
+	const IDefaultSkeleton& skeleton = pCharacter->GetIDefaultSkeleton();
+	const ISkeletonPose* pPose = pCharacter->GetISkeletonPose();
+	const uint32 numJoints = skeleton.GetJointCount();
+
+	// Model space pose of every joint
+	std::vector<QuatT> frame(numJoints);
+	for (uint32 i = 0; i < numJoints; ++i)
+	{
+		frame[i] = pPose->GetAbsJointByID(i);
+	}
+	m_pPoseCapture->times.push_back(m_pPoseCapture->time);
+	m_pPoseCapture->frames.push_back(std::move(frame));
+	m_pPoseCapture->time += frameTime;
+
+	if (m_pPoseCapture->time < m_pPoseCapture->duration)
+		return;
+
+	// Write the capture: joint names and parents, then per frame the time and the joints (x y z  qw qx qy qz)
+	string path = gEnv->pSystem->GetIProjectManager()->GetCurrentAssetDirectoryAbsolute();
+	path += "/Animations/Rigs/arms_1p/captures";
+	gEnv->pCryPak->MakeDir(path.c_str());
+	path += "/" + m_pPoseCapture->name + ".json";
+
+	FILE* pFile = fopen(path.c_str(), "w");
+	if (!pFile)
+	{
+		CryLogAlways("[PoseCapture] can't write %s", path.c_str());
+		m_pPoseCapture.reset();
+		return;
+	}
+
+	fprintf(pFile, "{\n \"character\": \"%s\",\n \"joints\": [", pCharacter->GetFilePath());
+	for (uint32 i = 0; i < numJoints; ++i)
+		fprintf(pFile, "%s\"%s\"", i ? ", " : "", skeleton.GetJointNameByID(i));
+	fprintf(pFile, "],\n \"parents\": [");
+	for (uint32 i = 0; i < numJoints; ++i)
+		fprintf(pFile, "%s%d", i ? ", " : "", skeleton.GetJointParentIDByID(i));
+	fprintf(pFile, "],\n \"frames\": [\n");
+	for (size_t f = 0; f < m_pPoseCapture->frames.size(); ++f)
+	{
+		fprintf(pFile, "  {\"t\": %.4f, \"joints\": [", m_pPoseCapture->times[f]);
+		const std::vector<QuatT>& joints = m_pPoseCapture->frames[f];
+		for (size_t i = 0; i < joints.size(); ++i)
+		{
+			const QuatT& j = joints[i];
+			fprintf(pFile, "%s[%.6f, %.6f, %.6f, %.6f, %.6f, %.6f, %.6f]", i ? ", " : "", j.t.x, j.t.y, j.t.z, j.q.w, j.q.v.x, j.q.v.y, j.q.v.z);
+		}
+		fprintf(pFile, "]}%s\n", f + 1 < m_pPoseCapture->frames.size() ? "," : "");
+	}
+	fprintf(pFile, " ]\n}\n");
+	fclose(pFile);
+
+	CryLogAlways("[PoseCapture] wrote %d frames to %s", (int)m_pPoseCapture->frames.size(), path.c_str());
+	m_pPoseCapture.reset();
 }

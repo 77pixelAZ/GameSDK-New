@@ -1,4 +1,4 @@
-<AssetMetadata version="0" type="Level" guid="dbcea863-d305-c6b1-f064-601eea2d7e09" source="" timestamp="1797155366">
+<AssetMetadata version="0" type="Level" guid="dbcea863-d305-c6b1-f064-601eea2d7e09" source="" timestamp="1797159049">
  <Files>
   <File path="1/1.level"/>
  </Files>
@@ -539,9 +539,11 @@
   <Path>libs/config/defaultprofile.xml</Path>
   <Path>libs/materialeffects/flowgraphs/setviewproxy.xml</Path>
   <Path>libs/particles/bullet.xml</Path>
+  <Path>libs/particles/explosions.xml</Path>
   <Path>libs/particles/weapon_fx.xml</Path>
   <Path>materials/decals/concrete/concrete_hole_1.mtl</Path>
   <Path>materials/decals/concrete/concrete_hole_2.mtl</Path>
+  <Path>materials/particle/exposion_normal.mtl</Path>
   <Path>materials/particle/refraction.mtl</Path>
   <Path>materials/particle/spark_stretched1.mtl</Path>
   <Path>objects/characters/human/generic/skeleton_male_generic.mtl</Path>
@@ -580,6 +582,9 @@
   <Path>objects/weapons/spas12/spas12_tp_lod1.cgf</Path>
   <Path>objects/weapons/spas12/spas12_tp_lod2.cgf</Path>
   <Path>scripts/ai/factions.xml</Path>
+  <Path>textures/sprites/dirt/dirt_a.dds</Path>
+  <Path>textures/sprites/fire/explosion_add.dds</Path>
+  <Path>textures/sprites/glow/glow.dds</Path>
   <Path>textures/sprites/muzzleflash/muzzle_front_a.dds</Path>
   <Path>textures/sprites/muzzleflash/muzzle_side_a.dds</Path>
   <Path>textures/sprites/muzzleflash/muzzle_tiled_a.dds</Path>
@@ -589,6 +594,13 @@
   <Path>textures/sprites/smoke/smoke_tiled_a.dds</Path>
   <Path>textures/sprites/smoke/smoke_tiled_b.dds</Path>
   <Path>textures/sprites/smoke/smoke_tiled_d.dds</Path>
+  <Path>textures/sprites/smoke/smoke_white_tiled2.dds</Path>
+  <Path>textures/sprites/snow/snow_dust.dds</Path>
+  <Path>textures/sprites/sparks/spark_sheet_b.dds</Path>
+  <Path>textures/sprites/sparks/spark_stretched1.dds</Path>
+  <Path>textures/sprites/sparks/sparks_multi_tiled.dds</Path>
+  <Path>textures/sprites/stones/stones_tiled.dds</Path>
   <Path>textures/sprites/stones/stones_tiled_a.dds</Path>
+  <Path>textures/sprites/water/shockwave_grey.dds</Path>
  </Dependencies>
 </AssetMetadata>
