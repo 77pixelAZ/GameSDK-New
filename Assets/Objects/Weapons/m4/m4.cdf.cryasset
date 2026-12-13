@@ -1,0 +1,11 @@
+<AssetMetadata version="0" type="Character" guid="69f20ae7-d2f8-46c8-8dbc-ad473e4da3bb">
+ <Files>
+  <File path="m4.cdf"/>
+ </Files>
+ <Details />
+ <Dependencies>
+  <Path>objects/weapons/rifle/rifle_fp_skel.chr</Path>
+  <Path>Objects/weapons/m4/m4</Path>
+  <Path>Objects/weapons/m4/m4_fp.skin</Path>
+ </Dependencies>
+</AssetMetadata>

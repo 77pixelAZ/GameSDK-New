@@ -1,0 +1,14 @@
+<AssetMetadata version="0" type="Material" guid="f87b8312-b20d-46d1-a75e-f3488466cf53">
+ <Files>
+  <File path="spas12_tp.mtl"/>
+ </Files>
+ <Details>
+  <Detail name="subMaterialCount">2</Detail>
+  <Detail name="textureCount">3</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/spas12/textures/spas12_diff.dds</Path>
+  <Path usageCount="1">objects/weapons/spas12/textures/spas12_spec.dds</Path>
+  <Path usageCount="1">objects/weapons/spas12/textures/spas12_ddna.dds</Path>
+ </Dependencies>
+</AssetMetadata>

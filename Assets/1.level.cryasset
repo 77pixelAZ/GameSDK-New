@@ -1,4 +1,4 @@
-<AssetMetadata version="0" type="Level" guid="dbcea863-d305-c6b1-f064-601eea2d7e09" source="" timestamp="1795807570">
+<AssetMetadata version="0" type="Level" guid="dbcea863-d305-c6b1-f064-601eea2d7e09" source="" timestamp="1797155366">
  <Files>
   <File path="1/1.level"/>
  </Files>
@@ -530,34 +530,65 @@
   <Path>animations/mannequin/adb/playertags.xml</Path>
   <Path>animations/mannequin/adb/selectiontags.xml</Path>
   <Path>animations/mannequin/adb/switchfiremodetarget.xml</Path>
+  <Path>editor/resourcecache/objects/weapons/m4/textures/m4_ddna.dds</Path>
+  <Path>editor/resourcecache/objects/weapons/m4/textures/m4_diff.dds</Path>
+  <Path>editor/resourcecache/objects/weapons/m4/textures/m4_spec.dds</Path>
+  <Path>editor/resourcecache/objects/weapons/spas12/textures/spas12_ddna.dds</Path>
+  <Path>editor/resourcecache/objects/weapons/spas12/textures/spas12_diff.dds</Path>
+  <Path>editor/resourcecache/objects/weapons/spas12/textures/spas12_spec.dds</Path>
   <Path>libs/config/defaultprofile.xml</Path>
   <Path>libs/materialeffects/flowgraphs/setviewproxy.xml</Path>
+  <Path>libs/particles/bullet.xml</Path>
+  <Path>libs/particles/weapon_fx.xml</Path>
+  <Path>materials/decals/concrete/concrete_hole_1.mtl</Path>
+  <Path>materials/decals/concrete/concrete_hole_2.mtl</Path>
+  <Path>materials/particle/refraction.mtl</Path>
+  <Path>materials/particle/spark_stretched1.mtl</Path>
   <Path>objects/characters/human/generic/skeleton_male_generic.mtl</Path>
   <Path>objects/characters/human/sdk_player/head_a.mtl</Path>
   <Path>objects/characters/human/sdk_player/sdk_player.cdf</Path>
   <Path>objects/characters/human/sdk_player/sdk_player.mtl</Path>
+  <Path>objects/effects/muzzle_flash_standard.cgf</Path>
+  <Path>objects/effects/muzzle_flash_standard.mtl</Path>
   <Path>objects/weapons/attachments/pistol_magazine/pistol_mag.mtl</Path>
   <Path>objects/weapons/attachments/pistol_magazine/pistol_magazine_fp.cgf</Path>
+  <Path>objects/weapons/m4/grenade_40mm.cgf</Path>
+  <Path>objects/weapons/m4/m4.cdf</Path>
+  <Path>objects/weapons/m4/m4_fp.skin</Path>
+  <Path>objects/weapons/m4/m4_tp.cgf</Path>
+  <Path>objects/weapons/m4/m4_tp_lod1.cgf</Path>
+  <Path>objects/weapons/m4/m4_tp_lod2.cgf</Path>
   <Path>objects/weapons/pistol/pistol.mtl</Path>
   <Path>objects/weapons/pistol/pistol_fp.cdf</Path>
   <Path>objects/weapons/pistol/pistol_fp.skin</Path>
   <Path>objects/weapons/pistol/pistol_tp.cgf</Path>
   <Path>objects/weapons/rifle/rifle.mtl</Path>
-  <Path>objects/weapons/rifle/rifle_fp.cdf</Path>
-  <Path>objects/weapons/rifle/rifle_fp.skin</Path>
   <Path>objects/weapons/rifle/rifle_tp.cgf</Path>
   <Path>objects/weapons/rifle/rifle_tp_lod1.cgf</Path>
   <Path>objects/weapons/rifle/rifle_tp_lod2.cgf</Path>
   <Path>objects/weapons/rifle/rifle_tp_lod3.cgf</Path>
   <Path>objects/weapons/rifle/rifle_tp_lod4.cgf</Path>
   <Path>objects/weapons/rifle/rifle_tp_lod5.cgf</Path>
-  <Path>objects/weapons/shotgun/shotgun.cdf</Path>
   <Path>objects/weapons/shotgun/shotgun.mtl</Path>
-  <Path>objects/weapons/shotgun/shotgun_fp.skin</Path>
   <Path>objects/weapons/shotgun/shotgun_tp.cgf</Path>
   <Path>objects/weapons/shotgun/shotgun_tp.mtl</Path>
   <Path>objects/weapons/shotgun/shotgun_tp_lod1.cgf</Path>
   <Path>objects/weapons/shotgun/shotgun_tp_lod2.cgf</Path>
+  <Path>objects/weapons/spas12/spas12.cdf</Path>
+  <Path>objects/weapons/spas12/spas12_fp.skin</Path>
+  <Path>objects/weapons/spas12/spas12_tp.cgf</Path>
+  <Path>objects/weapons/spas12/spas12_tp_lod1.cgf</Path>
+  <Path>objects/weapons/spas12/spas12_tp_lod2.cgf</Path>
   <Path>scripts/ai/factions.xml</Path>
+  <Path>textures/sprites/muzzleflash/muzzle_front_a.dds</Path>
+  <Path>textures/sprites/muzzleflash/muzzle_side_a.dds</Path>
+  <Path>textures/sprites/muzzleflash/muzzle_tiled_a.dds</Path>
+  <Path>textures/sprites/muzzleflash/muzzle_tiled_b.dds</Path>
+  <Path>textures/sprites/smoke/around.dds</Path>
+  <Path>textures/sprites/smoke/smoke_roll_animated2.dds</Path>
+  <Path>textures/sprites/smoke/smoke_tiled_a.dds</Path>
+  <Path>textures/sprites/smoke/smoke_tiled_b.dds</Path>
+  <Path>textures/sprites/smoke/smoke_tiled_d.dds</Path>
+  <Path>textures/sprites/stones/stones_tiled_a.dds</Path>
  </Dependencies>
 </AssetMetadata>

@@ -6,6 +6,7 @@ struct SCVars
 {
 	int g_godMode;
 	int g_weaponDebugHits;
+	int g_weaponAlwaysAim;
 
 public:
 	void InitCVars(IConsole *pConsole);

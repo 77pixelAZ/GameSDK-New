@@ -1,0 +1,9 @@
+<AssetMetadata version="0" type="Material" guid="4d5a1f67-b229-92aa-fd14-d3cea6de5ef6">
+ <Files>
+  <File path="grenade_40mm.mtl"/>
+ </Files>
+ <Details>
+  <Detail name="subMaterialCount">3</Detail>
+  <Detail name="textureCount">0</Detail>
+ </Details>
+</AssetMetadata>

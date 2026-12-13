@@ -1,0 +1,363 @@
+<CrySchematyc CryXmlVersion="2" version="105" guid="4d0fa140-c4ff-45f6-aaf9-06862fdb9dbe" scope="">
+ <root elementType="Class" guid="bb9c6eba-cb70-4338-a050-d4ee2019ef65" name="spas12" Schematyc::EMPEnv="clientserver">
+  <userDocumentation author="User" description=""/>
+  <extensions />
+  <children>
+   <element elementType="Constructor" guid="ff5f5619-82f0-4add-abf5-7531d6f72a85" name="ConstructionGraph" Schematyc::EMPEnv="clientserver">
+    <userDocumentation author="User" description=""/>
+    <extensions>
+     <Graph>
+      <pos x="250" y="342"/>
+      <nodes>
+       <element key="bb3188be-5400-43d9-ad91-7e6cc66b4aaa" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="bb3188be-5400-43d9-ad91-7e6cc66b4aaa" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="107" y="44"/>
+         <functionId domain="Env" guid="029f2e59-04b7-4388-864d-c5f1b84217aa"/>
+         <inputs>
+          <element value="Objects/Weapons/spas12/spas12.cdf">
+           <key type="UInt32" value="1718645864"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="ef5f74d9-01d8-444d-a138-b603e1f9ee9c" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="ef5f74d9-01d8-444d-a138-b603e1f9ee9c" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="104" y="270"/>
+         <functionId domain="Env" guid="9b3d2f78-4b00-438c-830d-7626e471554f"/>
+         <inputs>
+          <element value="Animations/Mannequin/ADB/shotgunWeaponAnims.adb">
+           <key type="UInt32" value="1718645864"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="3636c0d4-2f1d-472b-a555-aeb5d758b306" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="3636c0d4-2f1d-472b-a555-aeb5d758b306" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="106" y="119"/>
+         <functionId domain="Env" guid="e12f467b-7380-4eaa-a642-0300462643b2"/>
+         <inputs>
+          <element value="SPAS-12">
+           <key type="UInt32" value="1851878757"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="78ff3ee9-c679-478f-ad25-88714eb2309c" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="78ff3ee9-c679-478f-ad25-88714eb2309c" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="105" y="195"/>
+         <functionId domain="Env" guid="bbeb37a5-138a-44fb-b86f-bbe7df6efcb2"/>
+         <inputs>
+          <element value="SDKShotgun">
+           <key type="UInt32" value="1851878757"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="e9ac14b5-a870-4cf0-a92f-c0932fa973c9" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="e9ac14b5-a870-4cf0-a92f-c0932fa973c9" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="101" y="421"/>
+         <functionId domain="Env" guid="0b235a0d-d65b-4319-a978-0c8b4e9a3e46"/>
+         <inputs>
+          <element>
+           <key type="UInt32" value="1953653102"/>
+           <value>
+                        <translation>
+                          <position>
+                            <element element="0"/>
+                            <element element="0.74000001"/>
+                            <element element="0"/>
+                          </position>
+                        </translation>
+                        <rotation x="0" y="-0" z="0"/>
+                        <scale>
+                          <element element="1"/>
+                          <element element="1"/>
+                          <element element="1"/>
+                        </scale>
+           </value>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="d9b03911-42ab-4df8-af05-d23e3dba45c5" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="d9b03911-42ab-4df8-af05-d23e3dba45c5" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="104" y="346"/>
+         <functionId domain="Env" guid="3b1864ec-427a-4e58-b5a1-c6adb3540746"/>
+         <inputs>
+          <element value="shotgun">
+           <key type="UInt32" value="1851878757"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="eaefe1c3-6738-4e25-aab1-c342e1a9a62b" typeGUID="12bdfa06-ba95-4e48-bb2d-bb48a7080abc">
+        <value guid="eaefe1c3-6738-4e25-aab1-c342e1a9a62b">
+         <pos x="-32" y="-32"/>
+        </value>
+       </element>
+       <element key="49fba4e9-70a6-4f13-ac23-5c64e1c1d769" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="49fba4e9-70a6-4f13-ac23-5c64e1c1d769" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="107" y="-33"/>
+         <functionId domain="Env" guid="92a2650a-0917-45d0-aab1-50180c4facd7"/>
+         <inputs>
+          <element value="Objects/Weapons/spas12/spas12_tp.cgf">
+           <key type="UInt32" value="1718645864"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+      </nodes>
+      <links>
+       <element srcNodeGUID="eaefe1c3-6738-4e25-aab1-c342e1a9a62b" dstNodeGUID="49fba4e9-70a6-4f13-ac23-5c64e1c1d769">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="49fba4e9-70a6-4f13-ac23-5c64e1c1d769" dstNodeGUID="bb3188be-5400-43d9-ad91-7e6cc66b4aaa">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="bb3188be-5400-43d9-ad91-7e6cc66b4aaa" dstNodeGUID="3636c0d4-2f1d-472b-a555-aeb5d758b306">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="3636c0d4-2f1d-472b-a555-aeb5d758b306" dstNodeGUID="78ff3ee9-c679-478f-ad25-88714eb2309c">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="78ff3ee9-c679-478f-ad25-88714eb2309c" dstNodeGUID="ef5f74d9-01d8-444d-a138-b603e1f9ee9c">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="ef5f74d9-01d8-444d-a138-b603e1f9ee9c" dstNodeGUID="d9b03911-42ab-4df8-af05-d23e3dba45c5">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="d9b03911-42ab-4df8-af05-d23e3dba45c5" dstNodeGUID="e9ac14b5-a870-4cf0-a92f-c0932fa973c9">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+      </links>
+     </Graph>
+    </extensions>
+    <children />
+   </element>
+   <element elementType="SignalReceiver" guid="cecbdad6-9210-4a5e-a71b-abbcd5821565" name="SignalGraph" Schematyc::EMPEnv="clientserver" type="Universal" signalGUID="">
+    <userDocumentation author="User" description=""/>
+    <extensions>
+     <Graph>
+      <pos x="213" y="-443"/>
+      <nodes>
+       <element key="c97b257f-1269-409d-ad00-492ffd8f722c" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="c97b257f-1269-409d-ad00-492ffd8f722c" objectGUID="">
+         <pos x="245" y="-591"/>
+         <functionId domain="Script" guid="e40aecc6-e8f0-4576-999c-121877d37541"/>
+         <inputs>
+          <element value="true">
+           <key type="GUID" value="da9fdd8a-593c-4567-8410-28395a96654d"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="f37b5629-ff51-42a8-a173-633af5bc9906" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="f37b5629-ff51-42a8-a173-633af5bc9906" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="-32" y="-1291"/>
+         <signalId domain="Env" guid="79ba51dd-be6e-4dd7-9e1d-7d46a6bdacd7"/>
+        </value>
+       </element>
+       <element key="0a6b3fd4-327d-4496-ab58-e8e2c0ebbca1" typeGUID="b30f637b-555a-4e2e-8558-87fa49d470c1">
+        <value guid="0a6b3fd4-327d-4496-ab58-e8e2c0ebbca1">
+         <pos x="525" y="-873"/>
+         <inputs>
+          <element value="false">
+           <key type="Idx" value="1"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="154458b5-251f-455b-a567-129d2af29a99" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="154458b5-251f-455b-a567-129d2af29a99" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="-33" y="-592"/>
+         <signalId domain="Env" guid="13c1835a-29cd-4e9a-bccd-537ed14c3b68"/>
+        </value>
+       </element>
+       <element key="8cbef31f-37b7-46f4-ac80-2d5baa9980cf" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="8cbef31f-37b7-46f4-ac80-2d5baa9980cf" objectGUID="">
+         <pos x="526" y="-1014"/>
+         <functionId domain="Script" guid="741e005c-b659-4f43-8b1d-7c589b24ef11"/>
+        </value>
+       </element>
+       <element key="e0314d7d-e8e0-485f-aff4-4a16549bb715" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="e0314d7d-e8e0-485f-aff4-4a16549bb715" objectGUID="">
+         <pos x="246" y="-311"/>
+         <functionId domain="Script" guid="e40aecc6-e8f0-4576-999c-121877d37541"/>
+         <inputs>
+          <element value="false">
+           <key type="GUID" value="da9fdd8a-593c-4567-8410-28395a96654d"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="8c600ca8-d228-4920-a103-98bbbccbf726" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="8c600ca8-d228-4920-a103-98bbbccbf726" objectGUID="">
+         <pos x="245" y="-1852"/>
+         <functionId domain="Script" guid="185feab2-96ab-47c4-a961-b31b1095fcfd"/>
+        </value>
+       </element>
+       <element key="2b5693ec-add0-4948-a7a1-bf046c141a85" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="2b5693ec-add0-4948-a7a1-bf046c141a85" objectGUID="">
+         <pos x="0" y="0"/>
+         <signalId domain="Env" guid="a9279137-7c66-491d-b9a0-8752c24c8979"/>
+        </value>
+       </element>
+       <element key="8946296e-344c-4986-a430-ec2c5d3a7338" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="8946296e-344c-4986-a430-ec2c5d3a7338" objectGUID="">
+         <pos x="0" y="100"/>
+         <signalId domain="Env" guid="52ad5add-7781-429b-b4a9-0cb6c905e353"/>
+        </value>
+       </element>
+       <element key="2d165380-e02d-4b28-a354-24820b18277c" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="2d165380-e02d-4b28-a354-24820b18277c" objectGUID="43e62a32-b333-460d-bc09-1e4c0224ecd6">
+         <pos x="446" y="-794"/>
+         <functionId domain="Env" guid="24648b9e-0859-4e36-bdc2-657a043989bb"/>
+        </value>
+       </element>
+       <element key="f9e9e60a-0ec2-4c56-a5f8-4d2580ce5f94" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="f9e9e60a-0ec2-4c56-a5f8-4d2580ce5f94" objectGUID="">
+         <pos x="244" y="-1572"/>
+         <functionId domain="Script" guid="3ef3fea0-90d4-44fe-bc96-e2253ada1855"/>
+        </value>
+       </element>
+       <element key="9b9b6caf-07f5-4cb5-aa3d-c1c36d5e34ff" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="9b9b6caf-07f5-4cb5-aa3d-c1c36d5e34ff" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="-32" y="-312"/>
+         <signalId domain="Env" guid="51f0a319-4a79-4d9b-96ed-b8dd1c2eb365"/>
+        </value>
+       </element>
+       <element key="71ec28b8-2b99-4cb5-a2f9-d4614d4bcd9f" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="71ec28b8-2b99-4cb5-a2f9-d4614d4bcd9f" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="-33" y="-1571"/>
+         <signalId domain="Env" guid="bcf9aa3f-8fd1-4f8c-a66b-b73c6e23f19b"/>
+        </value>
+       </element>
+       <element key="67d05579-b1ba-4cb5-a9d9-21e0cdeb947b" typeGUID="87aa640f-b8c6-449f-bc37-2d5400009290">
+        <value guid="67d05579-b1ba-4cb5-a9d9-21e0cdeb947b">
+         <pos x="246" y="-1013"/>
+         <outputs>
+          <element name="1"/>
+          <element name="2"/>
+         </outputs>
+        </value>
+       </element>
+       <element key="130856d1-2725-4d92-af7a-ffbca8478afc" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="130856d1-2725-4d92-af7a-ffbca8478afc" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="-34" y="-1852"/>
+         <signalId domain="Env" guid="5f201f39-b6fe-434b-80a6-ed38896781de"/>
+        </value>
+       </element>
+       <element key="2bfc53c3-f343-4e0e-a65b-e2581925bc62" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="2bfc53c3-f343-4e0e-a65b-e2581925bc62" objectGUID="">
+         <pos x="689" y="-771"/>
+         <functionId domain="Env" guid="71c2cf50-8bbb-4d35-ba71-f6ffa895141d"/>
+         <inputs>
+          <element value="Weapon fire code goes here!">
+           <key type="UInt32" value="7172967"/>
+          </element>
+          <element value="Default">
+           <key type="UInt32" value="7566450"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="ba824d91-fed8-4e85-afbe-68c10675e5f1" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="ba824d91-fed8-4e85-afbe-68c10675e5f1" objectGUID="">
+         <pos x="666" y="-872"/>
+         <functionId domain="Env" guid="97751a7e-d2a5-43c4-9e72-1008b1e864c1"/>
+         <inputs>
+          <element value="FIRED WEAPON ON SERVER!!!!">
+           <key type="UInt32" value="7172967"/>
+          </element>
+         </inputs>
+        </value>
+       </element>
+       <element key="90211e76-3c5e-4ee9-a9b9-d76c7709780f" typeGUID="1bcfd811-b8b7-4032-a90c-311dfa4454c6">
+        <value guid="90211e76-3c5e-4ee9-a9b9-d76c7709780f" objectGUID="">
+         <pos x="248" y="-1291"/>
+         <functionId domain="Script" guid="d41b541c-e5da-41b5-bc97-b696e9c00833"/>
+        </value>
+       </element>
+       <element key="99b2ffbe-1994-4ef9-a1ed-cc522b7e89dd" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="99b2ffbe-1994-4ef9-a1ed-cc522b7e89dd" objectGUID="a997f380-fa5d-4498-8712-f39e53184c63">
+         <pos x="-33" y="-1012"/>
+         <signalId domain="Env" guid="2116c7ec-cbca-46a9-a4d9-68eb37dfef15"/>
+        </value>
+       </element>
+       <element key="d7522b0d-8c26-4fba-a7d1-99e5c675ea8f" typeGUID="ad2aee64-0a60-4469-8ec7-38b4b720d30c">
+        <value guid="d7522b0d-8c26-4fba-a7d1-99e5c675ea8f" objectGUID="">
+         <pos x="0" y="200"/>
+         <signalId domain="Env" guid="b2561caa-0753-458b-a91f-e8e38b0f0cdf"/>
+        </value>
+       </element>
+      </nodes>
+      <links>
+       <element srcNodeGUID="2d165380-e02d-4b28-a354-24820b18277c" dstNodeGUID="0a6b3fd4-327d-4496-ab58-e8e2c0ebbca1">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="2d165380-e02d-4b28-a354-24820b18277c" dstNodeGUID="0a6b3fd4-327d-4496-ab58-e8e2c0ebbca1">
+        <srcOutputId type="UInt32" value="7565942"/>
+        <dstInputId type="Idx" value="1"/>
+       </element>
+       <element srcNodeGUID="67d05579-b1ba-4cb5-a9d9-21e0cdeb947b" dstNodeGUID="2d165380-e02d-4b28-a354-24820b18277c">
+        <srcOutputId type="Idx" value="1"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="0a6b3fd4-327d-4496-ab58-e8e2c0ebbca1" dstNodeGUID="ba824d91-fed8-4e85-afbe-68c10675e5f1">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="154458b5-251f-455b-a567-129d2af29a99" dstNodeGUID="c97b257f-1269-409d-ad00-492ffd8f722c">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="9b9b6caf-07f5-4cb5-aa3d-c1c36d5e34ff" dstNodeGUID="e0314d7d-e8e0-485f-aff4-4a16549bb715">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="99b2ffbe-1994-4ef9-a1ed-cc522b7e89dd" dstNodeGUID="67d05579-b1ba-4cb5-a9d9-21e0cdeb947b">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="67d05579-b1ba-4cb5-a9d9-21e0cdeb947b" dstNodeGUID="8cbef31f-37b7-46f4-ac80-2d5baa9980cf">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="71ec28b8-2b99-4cb5-a2f9-d4614d4bcd9f" dstNodeGUID="f9e9e60a-0ec2-4c56-a5f8-4d2580ce5f94">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="130856d1-2725-4d92-af7a-ffbca8478afc" dstNodeGUID="8c600ca8-d228-4920-a103-98bbbccbf726">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+       <element srcNodeGUID="f37b5629-ff51-42a8-a173-633af5bc9906" dstNodeGUID="90211e76-3c5e-4ee9-a9b9-d76c7709780f">
+        <srcOutputId type="Idx" value="0"/>
+        <dstInputId type="Idx" value="0"/>
+       </element>
+      </links>
+     </Graph>
+    </extensions>
+    <children />
+   </element>
+   <element elementType="Base" guid="64f4f729-4427-4661-a2af-a667bbbc5c5a" name="Base [weapon]" Schematyc::EMPEnv="clientserver">
+    <classId domain="Script" guid="a11ef44c-c0cb-4f51-b2c3-ccf65b9ce439"/>
+    <extensions />
+    <children />
+   </element>
+   <element elementType="ComponentInstance" guid="1c9fb4f7-68b6-48ad-a6d4-b88bd6d3757b" name="Shotgun" Schematyc::EMPEnv="clientserver" accessor="Private" typeGUID="75a31896-0feb-4fea-b4b5-b8bdc4c689b3">
+    <properties />
+    <extensions />
+    <children />
+   </element>
+  </children>
+ </root>
+</CrySchematyc>

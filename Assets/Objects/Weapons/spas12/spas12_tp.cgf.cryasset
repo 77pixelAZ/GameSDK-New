@@ -1,0 +1,16 @@
+<AssetMetadata version="0" type="Mesh" guid="22abdf51-dcbe-604f-bc6d-45e399ff4fa8">
+ <Files>
+  <File path="spas12_tp.cgf"/>
+  <File path="spas12_tp_lod1.cgf"/>
+  <File path="spas12_tp_lod2.cgf"/>
+ </Files>
+ <Details>
+  <Detail name="materialCount">3</Detail>
+  <Detail name="triangleCount">15988</Detail>
+  <Detail name="vertexCount">19166</Detail>
+  <Detail name="16BitPrecision">false</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/spas12/spas12_tp.mtl</Path>
+ </Dependencies>
+</AssetMetadata>

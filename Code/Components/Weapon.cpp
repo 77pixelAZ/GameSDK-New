@@ -240,14 +240,37 @@ void CWeaponComponent::ProcessEvent(const SEntityEvent& event)
 			const auto* pAutoBehavior = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
 			if (pAutoBehavior && pAutoBehavior->GetFireParams().automatic)
 			{
-				TryFire(false);
+				// At a low frame rate more than one shot is due in a frame
+				const int maxShotsPerFrame = 5;
+				for (int i = 0; i < maxShotsPerFrame && TryFire(false); ++i) {}
+				// After a long pause (e.g. loading) the missed shots are dropped
+				const float fireRate = pAutoBehavior->GetFireParams().fireRate;
+				if (m_bBurstShotFired && fireRate > 0.0f)
+				{
+					m_timeSinceLastShot = min(m_timeSinceLastShot, 2.0f * 60.0f / fireRate);
+				}
 			}
 		}
 
+		UpdateBurstSound();
+		UpdateLauncher(event.fParam[0]);
+
+		if (g_pGameCVars && g_pGameCVars->g_weaponAlwaysAim && !m_bAltFireHeld && !m_pEntity->IsHidden() && GetOwnerPlayer())
+		{
+			StartAltFire();
+		}
+
+		// Lower the sights to reload, raise them again afterwards
+		if (m_bAltFireHeld && m_bAiming == IsReloading())
+		{
+			SetAiming(!IsReloading());
+		}
+
 		// Automatic reload when the clip is empty: only for the weapon in hand (hidden = stowed in the inventory),
-		// once the last shot's fire animation has finished so it isn't cut
+		// once the last shot's fire animation has finished so it isn't cut. Weapons with a fixed fire rate can have a
+		// looping fire animation that never finishes: for those a short pause after the last shot is enough
 		if (UsesAmmo() && m_clipAmmo <= 0 && m_reserveAmmo > 0 && !IsReloading()
-			&& !m_pEntity->IsHidden() && GetOwnerPlayer() && !IsActionActive(EWeaponActionType::Fire))
+			&& !m_pEntity->IsHidden() && GetOwnerPlayer() && !IsLastShotPlaying())
 		{
 			if (Reload())
 			{
@@ -499,6 +522,10 @@ void CWeaponComponent::CancelReload()
 	m_bTriggerHeld = false;
 	m_bReloadPending = false;
 	StopRoundReload(false);
+	StopBurstSound();
+	StopLauncherReload(false);
+	m_bAltFireHeld = false;
+	SetAiming(false);
 }
 
 void CWeaponComponent::AttachToNone()
@@ -564,6 +591,10 @@ void CWeaponComponent::Holster()
 	m_bTriggerHeld = false;
 	m_bReloadPending = false;
 	StopRoundReload(false);
+	StopBurstSound();
+	StopLauncherReload(false);
+	m_bAltFireHeld = false;
+	SetAiming(false);
 
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
@@ -587,6 +618,11 @@ void CWeaponComponent::InitializeAmmo()
 		m_clipAmmo = m_clipSize;
 		m_reserveAmmo = max(0, ammoParams.startingReserve);
 		m_bAmmoInitialized = true;
+
+		const SWeaponLauncherParams launcherParams = pBehaviorComponent->GetLauncherParams();
+		m_bLauncherEnabled = launcherParams.enabled;
+		m_launcherAmmo = m_bLauncherEnabled ? max(0, launcherParams.capacity) : 0;
+		m_launcherReserve = m_bLauncherEnabled ? max(0, launcherParams.startingReserve) : 0;
 
 		if (UsesAmmo())
 			LogAmmo("initialized");
@@ -613,6 +649,268 @@ void CWeaponComponent::PlayDryFireSound()
 	}
 }
 
+void CWeaponComponent::StartBurstSound(const SWeaponFireParams& params)
+{
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	if (!pOwner || m_bBurstSoundPlaying)
+		return;
+
+	const bool bFirstPerson = pOwner->IsLocalClient() && !pOwner->m_bIsThirdPersonCamera;
+	const string& startSound = bFirstPerson ? params.burstStartSound1P : params.burstStartSound3P;
+	if (startSound.empty())
+		return;
+
+	// Played on the owner's audio object, like the other weapon sounds
+	if (IEntityAudioComponent* pAudio = pOwner->GetEntity()->GetOrCreateComponent<IEntityAudioComponent>())
+	{
+		pAudio->ExecuteTrigger(CryAudio::StringToId(startSound.c_str()));
+		m_burstStopSound = bFirstPerson ? params.burstStopSound1P : params.burstStopSound3P;
+		m_bBurstSoundPlaying = true;
+
+		if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
+		{
+			pBehaviorComponent->OnBurstSound(true);
+		}
+	}
+}
+
+void CWeaponComponent::StopBurstSound()
+{
+	if (!m_bBurstSoundPlaying)
+		return;
+
+	m_bBurstSoundPlaying = false;
+
+	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
+	{
+		pBehaviorComponent->OnBurstSound(false);
+	}
+
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	if (!pOwner || m_burstStopSound.empty())
+		return;
+
+	if (IEntityAudioComponent* pAudio = pOwner->GetEntity()->GetOrCreateComponent<IEntityAudioComponent>())
+	{
+		pAudio->ExecuteTrigger(CryAudio::StringToId(m_burstStopSound.c_str()));
+	}
+}
+
+void CWeaponComponent::UpdateBurstSound()
+{
+	if (!m_bBurstSoundPlaying)
+		return;
+
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	const float fireRate = pBehaviorComponent ? pBehaviorComponent->GetFireParams().fireRate : 0.0f;
+	const float shotInterval = fireRate > 0.0f ? 60.0f / fireRate : 0.0f;
+
+	// The last shot is heard whole, but the loop must stop before it reaches a shot that isn't fired
+	const bool bMoreShots = m_bTriggerHeld && m_clipAmmo > 0 && !IsReloading();
+	if (m_timeSinceLastShot >= shotInterval * (bMoreShots ? 2.0f : 0.8f))
+	{
+		StopBurstSound();
+	}
+}
+
+bool CWeaponComponent::FireLauncher()
+{
+	InitializeAmmo();
+
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	if (!m_bLauncherEnabled || !pOwner || !pBehaviorComponent || m_pEntity->IsHidden() || IsReloading())
+		return false;
+
+	if (m_launcherAmmo <= 0)
+		return ReloadLauncher();
+
+	const SWeaponLauncherParams params = pBehaviorComponent->GetLauncherParams();
+
+	--m_launcherAmmo;
+	CryLogAlways("[Weapon] %s launcher fired: %d (reserve %d)", m_pDisplayName.c_str(), m_launcherAmmo, m_launcherReserve);
+
+	// The rifle's burst stops: the hand moves to the launcher trigger
+	m_bTriggerHeld = false;
+	StopBurstSound();
+
+	const bool bFirstPerson = pOwner->IsLocalClient() && !pOwner->m_bIsThirdPersonCamera;
+	const string& sound = bFirstPerson ? params.fireSound1P : params.fireSound3P;
+	if (!sound.empty())
+	{
+		if (IEntityAudioComponent* pAudio = pOwner->GetEntity()->GetOrCreateComponent<IEntityAudioComponent>())
+		{
+			pAudio->ExecuteTrigger(CryAudio::StringToId(sound.c_str()));
+		}
+	}
+
+	if (gEnv->bServer)
+	{
+		SpawnGrenade(params);
+	}
+
+	// No fire animation: the whole weapon is thrown back and up (like the MP5 grenade in Half-Life)
+	if (pOwner->IsLocalClient())
+	{
+		const float kickMultiplier = m_bAiming ? max(0.0f, pBehaviorComponent->GetAimParams().kickMultiplier) : 1.0f;
+		pOwner->AddWeaponKick(params.kickBack, params.kickUp, 0.0f, params.kickRoll, params.kickFrequency, params.kickDamping, max(0.5f, kickMultiplier));
+		const SWeaponFireParams fireParams = pBehaviorComponent->GetFireParams();
+		pOwner->AddRecoil(params.recoilPitch, 0.0f, fireParams.recoilMaxPitch + params.recoilPitch, fireParams.recoilRecovery, 0.3f);
+	}
+
+	m_launcherAutoReloadDelay = params.autoReload ? 0.6f : -1.0f;
+	return true;
+}
+
+void CWeaponComponent::SpawnGrenade(const SWeaponLauncherParams& params)
+{
+	CPlayerComponent* pOwner = GetOwnerPlayer();
+	if (!pOwner)
+		return;
+
+	Vec3 eye, aimDirection;
+	pOwner->GetAimRay(eye, aimDirection);
+
+	// Muzzle of the launcher: on the firstperson model when it's shown, otherwise on the weapon entity (thirdperson model)
+	Matrix34 weaponTM = m_pEntity->GetWorldTM();
+	if (pOwner->IsLocalClient() && !pOwner->m_bIsThirdPersonCamera)
+	{
+		if (ICharacterInstance* pArms = pOwner->m_pAnimationComponent1P->GetCharacter())
+		{
+			if (IAttachment* pAttachment = pArms->GetIAttachmentManager()->GetInterfaceByName("weapon"))
+			{
+				weaponTM = Matrix34(pAttachment->GetAttWorldAbsolute());
+			}
+		}
+	}
+	Vec3 muzzle = weaponTM.TransformPoint(params.muzzle);
+
+	IPhysicalEntity* pSkip[2];
+	int numSkip = 0;
+	if (IPhysicalEntity* pOwnerPhysics = pOwner->GetEntity()->GetPhysics())
+		pSkip[numSkip++] = pOwnerPhysics;
+	if (IPhysicalEntity* pWeaponPhysics = m_pEntity->GetPhysics())
+		pSkip[numSkip++] = pWeaponPhysics;
+
+	// Aim at what's under the crosshair (or far away), from the muzzle
+	ray_hit hit;
+	const float range = 300.0f;
+	Vec3 target = eye + aimDirection * range;
+	if (gEnv->pPhysicalWorld->RayWorldIntersection(eye, aimDirection * range, ent_all, rwi_stop_at_pierceable | rwi_colltype_any, &hit, 1, pSkip, numSkip) > 0)
+		target = hit.pt;
+
+	// A wall between the eye and the muzzle: start from the eye instead, so the grenade doesn't go through it
+	ray_hit blocked;
+	if (gEnv->pPhysicalWorld->RayWorldIntersection(eye, muzzle - eye, ent_all, rwi_stop_at_pierceable | rwi_colltype_any, &blocked, 1, pSkip, numSkip) > 0)
+		muzzle = eye;
+
+	Vec3 direction = target - muzzle;
+	if (direction.GetLengthSquared() < 1.0f || direction.Dot(aimDirection) <= 0.0f)
+		direction = aimDirection;
+	direction.Normalize();
+
+	SEntitySpawnParams spawnParams;
+	spawnParams.pClass = gEnv->pEntitySystem->GetClassRegistry()->GetDefaultClass();
+	spawnParams.sName = "Grenade";
+	spawnParams.vPosition = muzzle;
+	spawnParams.qRotation = Quat::CreateRotationVDir(direction);
+	spawnParams.nFlags = ENTITY_FLAG_CLIENT_ONLY;
+
+	if (IEntity* pGrenadeEntity = gEnv->pEntitySystem->SpawnEntity(spawnParams))
+	{
+		pGrenadeEntity->GetOrCreateComponent<CGrenadeComponent>()->Launch(params, direction, pOwner->GetEntityId());
+	}
+}
+
+bool CWeaponComponent::ReloadLauncher()
+{
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	CPlayerComponent* pPlayer = GetOwnerPlayer();
+	if (!m_bLauncherEnabled || !pBehaviorComponent || !pPlayer || IsReloading() || m_launcherReserve <= 0)
+		return false;
+
+	const SWeaponLauncherParams params = pBehaviorComponent->GetLauncherParams();
+	if (m_launcherAmmo >= max(1, params.capacity))
+		return false;
+
+	m_bTriggerHeld = false;
+	StopBurstSound();
+	SetAiming(false);
+
+	m_bLauncherReloading = true;
+	m_launcherReloadTime = 0.0f;
+	m_launcherAutoReloadDelay = -1.0f;
+	if (!params.reloadFragment.empty())
+	{
+		pPlayer->QueueFragmentOnScope(params.reloadFragment.c_str(), EPlayerScopes::Scope_2, true);
+	}
+	CryLogAlways("[Weapon] %s launcher reload started", m_pDisplayName.c_str());
+	return true;
+}
+
+void CWeaponComponent::UpdateLauncher(float frameTime)
+{
+	if (!m_bLauncherEnabled)
+		return;
+
+	CPlayerComponent* pPlayer = GetOwnerPlayer();
+	const bool bInHand = pPlayer && !m_pEntity->IsHidden();
+
+	if (m_launcherAutoReloadDelay >= 0.0f && bInHand)
+	{
+		m_launcherAutoReloadDelay -= frameTime;
+		if (m_launcherAutoReloadDelay < 0.0f)
+		{
+			m_launcherAutoReloadDelay = -1.0f;
+			if (m_launcherAmmo <= 0 && !ReloadLauncher())
+			{
+				// Busy (e.g. reloading the rifle): try again a bit later
+				m_launcherAutoReloadDelay = m_launcherReserve > 0 ? 0.3f : -1.0f;
+			}
+		}
+	}
+
+	if (!m_bLauncherReloading)
+		return;
+
+	if (!bInHand)
+	{
+		StopLauncherReload(false);
+		return;
+	}
+
+	// Done when the firstperson reload fragment has ended (or after the timeout if it never plays)
+	m_launcherReloadTime += frameTime;
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	const float timeout = pBehaviorComponent ? max(0.2f, pBehaviorComponent->GetLauncherParams().reloadTimeout) : 3.0f;
+	const IActionPtr& pAction = pPlayer->GetTorso1PAction();
+	const bool bPlaying = pAction && (pAction->GetStatus() == IAction::Pending || pAction->GetStatus() == IAction::Installed);
+	if ((m_launcherReloadTime < 0.3f || bPlaying) && m_launcherReloadTime < timeout)
+		return;
+
+	StopLauncherReload(true);
+}
+
+void CWeaponComponent::StopLauncherReload(bool bFinished)
+{
+	if (!m_bLauncherReloading)
+		return;
+
+	m_bLauncherReloading = false;
+	m_bBurstShotFired = false;
+
+	if (bFinished && m_launcherReserve > 0)
+	{
+		const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+		const int capacity = pBehaviorComponent ? max(1, pBehaviorComponent->GetLauncherParams().capacity) : 1;
+		const int taken = min(capacity - m_launcherAmmo, m_launcherReserve);
+		m_launcherAmmo += taken;
+		m_launcherReserve -= taken;
+	}
+
+	CryLogAlways("[Weapon] %s launcher reload %s: %d (reserve %d)", m_pDisplayName.c_str(), bFinished ? "finished" : "cancelled", m_launcherAmmo, m_launcherReserve);
+}
+
 bool CWeaponComponent::AddReserveAmmo(int amount)
 {
 	InitializeAmmo();
@@ -629,6 +927,8 @@ bool CWeaponComponent::AddReserveAmmo(int amount)
 void CWeaponComponent::FinishReload()
 {
 	m_bReloadPending = false;
+	// With the trigger still held, the time spent reloading must not be caught up with extra shots: a new burst starts
+	m_bBurstShotFired = false;
 
 	const int needed = m_clipSize - m_clipAmmo;
 	const int taken = min(needed, m_reserveAmmo);
@@ -646,6 +946,15 @@ bool CWeaponComponent::IsActionActive(EWeaponActionType type) const
 
 	const IAction::EStatus status = m_pWeaponAction->GetStatus();
 	return status == IAction::Pending || status == IAction::Installed;
+}
+
+bool CWeaponComponent::IsLastShotPlaying() const
+{
+	const auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>();
+	if (pBehaviorComponent && pBehaviorComponent->GetFireParams().fireRate > 0.0f)
+		return m_timeSinceLastShot < 0.3f;
+
+	return IsActionActive(EWeaponActionType::Fire);
 }
 
 bool CWeaponComponent::IsActionPlaying(EWeaponActionType type) const
@@ -740,6 +1049,7 @@ void CWeaponComponent::StopRoundReload(bool playExitAnimation)
 	if (m_roundReloadState == ERoundReloadState::None)
 		return;
 
+	m_bBurstShotFired = false;
 	m_roundReloadState = ERoundReloadState::None;
 
 	if (playExitAnimation)
@@ -764,6 +1074,10 @@ bool CWeaponComponent::Reload()
 		if (IsReloading() || m_clipAmmo >= m_clipSize || m_reserveAmmo <= 0)
 			return false;
 	}
+
+	// Lower the sights first: the zoom_out fragment would replace the reload one and end the reload at once.
+	// The Update event raises them again after the reload if alt fire is still held
+	SetAiming(false);
 
 	if (ReloadsOneRoundAtATime())
 	{
@@ -800,6 +1114,7 @@ bool CWeaponComponent::StartFire()
 {
 	// Automatic weapons keep firing from the Update event while the trigger is held
 	m_bTriggerHeld = true;
+	m_bBurstShotFired = false;
 
 	return TryFire(true);
 }
@@ -852,6 +1167,14 @@ bool CWeaponComponent::TryFire(bool bTriggerPressed)
 		LogAmmo("fired");
 	}
 
+	// Consecutive shots of a burst: one continuous sound. The first shot plays its own, so a single tap sounds right
+	if (fireParams.automatic && fireParams.fireRate > 0.0f && m_bBurstShotFired && !bTriggerPressed)
+	{
+		StartBurstSound(fireParams);
+	}
+	const bool bBurstContinues = m_bBurstShotFired && !bTriggerPressed;
+	m_bBurstShotFired = true;
+
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{
 		pBehaviorComponent->StartFire();
@@ -863,14 +1186,20 @@ bool CWeaponComponent::TryFire(bool bTriggerPressed)
 	}
 
 	FireShot();
-	m_timeSinceLastShot = 0.0f;
+
+	// The time past the exact moment of this shot counts for the next one, otherwise the frame rate slows the burst down
+	const float shotInterval = fireParams.fireRate > 0.0f ? 60.0f / fireParams.fireRate : 0.0f;
+	m_timeSinceLastShot = bBurstContinues && shotInterval > 0.0f ? m_timeSinceLastShot - shotInterval : 0.0f;
 
 	// View kick for the player holding the weapon (the shots follow the view, so recoil affects aim)
 	if (CPlayerComponent* pRecoilOwner = GetOwnerPlayer())
 	{
 		if (pRecoilOwner->IsLocalClient())
 		{
-			pRecoilOwner->AddRecoil(fireParams.recoilPitch, fireParams.recoilYaw, fireParams.recoilMaxPitch, fireParams.recoilRecovery, fireParams.recoilRecoveryDelay);
+			const SWeaponAimParams aimParams = pFireBehavior ? pFireBehavior->GetAimParams() : SWeaponAimParams();
+			const float recoilMultiplier = m_bAiming ? max(0.0f, aimParams.recoilMultiplier) : 1.0f;
+			pRecoilOwner->AddWeaponKick(fireParams, m_bAiming ? max(0.0f, aimParams.kickMultiplier) : 1.0f);
+			pRecoilOwner->AddRecoil(fireParams.recoilPitch * recoilMultiplier, fireParams.recoilYaw * recoilMultiplier, fireParams.recoilMaxPitch, fireParams.recoilRecovery, fireParams.recoilRecoveryDelay);
 		}
 	}
 
@@ -1055,7 +1384,8 @@ void CWeaponComponent::FireShot()
 
 	const int pellets = max(1, params.pellets);
 	const float range = max(0.1f, params.range);
-	const float spreadHalfAngle = DEG2RAD(clamp_tpl(params.spreadAngle, 0.0f, 89.0f));
+	const float spreadMultiplier = pBehaviorComponent && m_bAiming ? max(0.0f, pBehaviorComponent->GetAimParams().spreadMultiplier) : 1.0f;
+	const float spreadHalfAngle = DEG2RAD(clamp_tpl(params.spreadAngle * spreadMultiplier, 0.0f, 89.0f));
 
 	Vec3 origin, aimDirection;
 	pOwner->GetAimRay(origin, aimDirection);
@@ -1173,22 +1503,39 @@ void CWeaponComponent::StopFire()
 
 void CWeaponComponent::StartAltFire()
 {
-	if (!m_pEntity)
-		return;
+	m_bAltFireHeld = true;
 
-	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
+	if (!IsReloading())
 	{
-		pBehaviorComponent->StartAltFire();
-	}
-	if (Schematyc::IObject* const pSchematycObject = m_pEntity->GetSchematycObject())
-	{
-		pSchematycObject->ProcessSignal(SStartAltFire(), GetGUID());
+		SetAiming(true);
 	}
 }
+
 void CWeaponComponent::StopAltFire()
 {
-	if (!m_pEntity)
+	m_bAltFireHeld = false;
+	SetAiming(false);
+}
+
+void CWeaponComponent::SetAiming(bool bAiming)
+{
+	if (!m_pEntity || m_bAiming == bAiming)
 		return;
+
+	m_bAiming = bAiming;
+
+	if (bAiming)
+	{
+		if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
+		{
+			pBehaviorComponent->StartAltFire();
+		}
+		if (Schematyc::IObject* const pSchematycObject = m_pEntity->GetSchematycObject())
+		{
+			pSchematycObject->ProcessSignal(SStartAltFire(), GetGUID());
+		}
+		return;
+	}
 
 	if (auto* pBehaviorComponent = m_pEntity->GetComponent<CWeaponBehaviorComponent>())
 	{

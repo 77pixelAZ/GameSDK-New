@@ -1,0 +1,10 @@
+<AssetMetadata version="0" type="Texture" guid="e935584c-e944-3c3b-c7aa-73526423d616" source="m4_diff.tif">
+ <Files>
+  <File path="m4_diff.dds"/>
+ </Files>
+ <Details>
+  <Detail name="width">4096</Detail>
+  <Detail name="height">4096</Detail>
+  <Detail name="mipCount">11</Detail>
+ </Details>
+</AssetMetadata>

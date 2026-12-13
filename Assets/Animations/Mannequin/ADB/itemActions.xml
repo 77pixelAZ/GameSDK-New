@@ -26,6 +26,7 @@
   <Tag name="exit_reload" subTagDef="Animations/Mannequin/ADB/ammoCountTags.xml"/>
   <Tag name="enter_modify"/>
   <Tag name="leave_modify"/>
+  <Tag name="reload_gl"/>
   <Tag name="change_firemode" subTagDef="animations/mannequin/adb/switchfiremodetarget.xml"/>
   <Tag name="intoPlant"/>
   <Tag name="fromPlant"/>

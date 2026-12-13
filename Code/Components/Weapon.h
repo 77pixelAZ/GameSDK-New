@@ -13,6 +13,9 @@
 #include <DefaultComponents/Geometry/StaticMeshComponent.h>
 #include <DefaultComponents/Effects/ParticleComponent.h>
 
+struct SWeaponFireParams;
+struct SWeaponLauncherParams;
+
 class CWeaponComponent final : public IEntityComponent
 {
 public:
@@ -91,6 +94,8 @@ public:
 
 	void StartAltFire();
 	void StopAltFire();
+	// Aiming right now: alt fire held, not reloading
+	bool IsAiming() const { return m_bAiming; }
 
 	// Ammo. A weapon whose behavior has a clip size of 0 doesn't use ammo.
 	// Reads clip size and reserve ammo from the weapon behavior component the first time it's called
@@ -99,7 +104,14 @@ public:
 	int GetClipSize() const { return m_clipSize; }
 	int GetClipAmmo() const { return m_clipAmmo; }
 	int GetReserveAmmo() const { return m_reserveAmmo; }
-	bool IsReloading() const { return m_bReloadPending || m_roundReloadState != ERoundReloadState::None; }
+	bool IsReloading() const { return m_bReloadPending || m_roundReloadState != ERoundReloadState::None || m_bLauncherReloading; }
+	// Underbarrel grenade launcher (Launcher property of the weapon behavior): fires, or reloads it when empty.
+	// Returns false if the weapon has no launcher or can't use it now
+	bool FireLauncher();
+	bool HasLauncher() const { return m_bLauncherEnabled; }
+	int GetLauncherAmmo() const { return m_launcherAmmo; }
+	int GetLauncherReserve() const { return m_launcherReserve; }
+
 	// Adds rounds to the reserve (e.g. from an ammo pickup). Returns false if the weapon doesn't use ammo.
 	bool AddReserveAmmo(int amount);
 
@@ -178,9 +190,37 @@ protected:
 	// bTriggerPressed is false for the repeated shots of an automatic weapon while the trigger is held.
 	bool TryFire(bool bTriggerPressed);
 
+	// Alt fire is held. The weapon stops aiming during a reload and aims again after it if it's still held
+	bool m_bAltFireHeld = false;
+	bool m_bAiming = false;
+	void SetAiming(bool bAiming);
+
+	bool m_bLauncherEnabled = false;
+	int m_launcherAmmo = 0;
+	int m_launcherReserve = 0;
+	bool m_bLauncherReloading = false;
+	float m_launcherReloadTime = 0.0f;
+	// Seconds before the automatic reload after a launcher shot
+	float m_launcherAutoReloadDelay = -1.0f;
+	bool ReloadLauncher();
+	void UpdateLauncher(float frameTime);
+	void StopLauncherReload(bool bFinished);
+	void SpawnGrenade(const SWeaponLauncherParams& params);
+
 	// Automatic fire
 	bool m_bTriggerHeld = false;
+	// A shot was already fired since the trigger was pressed
+	bool m_bBurstShotFired = false;
 	float m_timeSinceLastShot = 1000.0f;
+
+	// Continuous sound of an automatic burst (Burst Sound properties of the weapon's Fire group)
+	void StartBurstSound(const SWeaponFireParams& params);
+	void StopBurstSound();
+	// Ends the burst sound when the next shot isn't coming: trigger released, clip empty, reload...
+	void UpdateBurstSound();
+	bool m_bBurstSoundPlaying = false;
+	// Stop trigger matching the one the burst started with (the camera can change between 1P and 3P meanwhile)
+	string m_burstStopSound;
 
 	// One round at a time reload (pump shotgun): begin_reload -> reload_shell (one per round) -> exit_reload
 	enum class ERoundReloadState
@@ -205,6 +245,8 @@ protected:
 	bool IsActionActive(EWeaponActionType type) const;
 	// True only while the given fragment type is actually playing
 	bool IsActionPlaying(EWeaponActionType type) const;
+	// The last shot isn't over yet: an automatic reload must wait
+	bool IsLastShotPlaying() const;
 	void LogAmmo(const char* szReason) const;
 
 	IActionPtr m_pWeaponAction;

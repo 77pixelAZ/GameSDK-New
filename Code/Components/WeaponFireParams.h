@@ -31,6 +31,13 @@ struct SWeaponFireParams
 	bool automatic = false;
 	// Maximum rounds per minute (0 = the next shot waits for the fire animation to finish)
 	float fireRate = 0.0f;
+	// Continuous burst sound of an automatic weapon, from the second shot until the trigger is released.
+	// The start triggers play a loop, which should have as many shots per minute as fireRate; the stop triggers end it
+	// and play the tail. Empty = every shot plays its own sound
+	string burstStartSound1P;
+	string burstStopSound1P;
+	string burstStartSound3P;
+	string burstStopSound3P;
 	// Recoil: how far each shot kicks the view up, in degrees
 	float recoilPitch = 0.0f;
 	// Recoil: maximum random sideways kick of each shot, in degrees (left or right)
@@ -42,6 +49,15 @@ struct SWeaponFireParams
 	// Recoil: pause after the last shot before the view starts recovering, in seconds
 	// (keeps automatic fire from recovering its own recoil while still firing)
 	float recoilRecoveryDelay = 0.15f;
+	// Movement of the weapon model in firstperson, on top of the recoil of the view: how far each shot pushes it
+	// back (meters), raises its muzzle and turns and tilts it to a random side (degrees)
+	float kickBack = 0.0f;
+	float kickUp = 0.0f;
+	float kickSideways = 0.0f;
+	float kickRoll = 0.0f;
+	// The weapon returns like a spring: oscillations per second, and how fast they die out (1 = no oscillation)
+	float kickFrequency = 5.0f;
+	float kickDamping = 0.45f;
 	// Legacy (PFX1) muzzle flash effects in firstperson and thirdperson (empty = no muzzle flash)
 	string muzzleFlash1P = "weapon_fx.pistol.muzzle_flash.muzzle_flash_fp";
 	string muzzleFlash3P = "weapon_fx.pistol.muzzle_flash.muzzle_flash_tp";
@@ -60,6 +76,15 @@ struct SWeaponFireParams
 		return *this;
 	}
 
+	SWeaponFireParams& SetKick(float back, float up, float sideways, float roll)
+	{
+		kickBack = back;
+		kickUp = up;
+		kickSideways = sideways;
+		kickRoll = roll;
+		return *this;
+	}
+
 	SWeaponFireParams& SetMuzzleFlash(const char* szEffect1P, const char* szEffect3P)
 	{
 		muzzleFlash1P = szEffect1P;
@@ -70,6 +95,15 @@ struct SWeaponFireParams
 	SWeaponFireParams& SetDryFireSound(const char* szTrigger)
 	{
 		dryFireSound = szTrigger;
+		return *this;
+	}
+
+	SWeaponFireParams& SetBurstSound(const char* szStart1P, const char* szStop1P, const char* szStart3P, const char* szStop3P)
+	{
+		burstStartSound1P = szStart1P;
+		burstStopSound1P = szStop1P;
+		burstStartSound3P = szStart3P;
+		burstStopSound3P = szStop3P;
 		return *this;
 	}
 
@@ -86,11 +120,21 @@ struct SWeaponFireParams
 			&& dryFireSound == other.dryFireSound
 			&& automatic == other.automatic
 			&& fireRate == other.fireRate
+			&& burstStartSound1P == other.burstStartSound1P
+			&& burstStopSound1P == other.burstStopSound1P
+			&& burstStartSound3P == other.burstStartSound3P
+			&& burstStopSound3P == other.burstStopSound3P
 			&& recoilPitch == other.recoilPitch
 			&& recoilYaw == other.recoilYaw
 			&& recoilMaxPitch == other.recoilMaxPitch
 			&& recoilRecovery == other.recoilRecovery
 			&& recoilRecoveryDelay == other.recoilRecoveryDelay
+			&& kickBack == other.kickBack
+			&& kickUp == other.kickUp
+			&& kickSideways == other.kickSideways
+			&& kickRoll == other.kickRoll
+			&& kickFrequency == other.kickFrequency
+			&& kickDamping == other.kickDamping
 			&& muzzleFlash1P == other.muzzleFlash1P
 			&& muzzleFlash3P == other.muzzleFlash3P;
 	}
@@ -108,11 +152,21 @@ struct SWeaponFireParams
 		archive(Serialization::AudioTrigger(dryFireSound), "dryFireSound", "Dry Fire Sound");
 		archive(automatic, "automatic", "Automatic");
 		archive(fireRate, "fireRate", "Fire Rate (rounds/min, 0 = animation)");
+		archive(Serialization::AudioTrigger(burstStartSound1P), "burstStartSound1P", "Burst Sound Start 1P (empty = one sound per shot)");
+		archive(Serialization::AudioTrigger(burstStopSound1P), "burstStopSound1P", "Burst Sound Stop 1P");
+		archive(Serialization::AudioTrigger(burstStartSound3P), "burstStartSound3P", "Burst Sound Start 3P (empty = one sound per shot)");
+		archive(Serialization::AudioTrigger(burstStopSound3P), "burstStopSound3P", "Burst Sound Stop 3P");
 		archive(recoilPitch, "recoilPitch", "Recoil Up per Shot (degrees)");
 		archive(recoilYaw, "recoilYaw", "Recoil Sideways per Shot (degrees)");
 		archive(recoilMaxPitch, "recoilMaxPitch", "Recoil Max Up (degrees)");
 		archive(recoilRecovery, "recoilRecovery", "Recoil Recovery (degrees/s)");
 		archive(recoilRecoveryDelay, "recoilRecoveryDelay", "Recoil Recovery Delay (s)");
+		archive(kickBack, "kickBack", "Weapon Kick Back per Shot (m)");
+		archive(kickUp, "kickUp", "Weapon Kick Up per Shot (degrees)");
+		archive(kickSideways, "kickSideways", "Weapon Kick Sideways per Shot (degrees)");
+		archive(kickRoll, "kickRoll", "Weapon Kick Roll per Shot (degrees)");
+		archive(kickFrequency, "kickFrequency", "Weapon Kick Oscillations per Second");
+		archive(kickDamping, "kickDamping", "Weapon Kick Damping (1 = no oscillation)");
 		archive(muzzleFlash1P, "muzzleFlash1P", "Muzzle Flash 1P (PFX1 effect)");
 		archive(muzzleFlash3P, "muzzleFlash3P", "Muzzle Flash 3P (PFX1 effect)");
 	}

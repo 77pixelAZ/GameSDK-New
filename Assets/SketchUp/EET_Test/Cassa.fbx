@@ -1,0 +1,204 @@
+; FBX 7.4.0 project file
+; Creator: EngineExportTools 1.0.0
+; ----------------------------------------------------
+
+FBXHeaderExtension:  {
+	FBXHeaderVersion: 1003
+	FBXVersion: 7400
+	CreationTimeStamp:  {
+		Version: 1000
+		Year: 2026
+		Month: 12
+		Day: 8
+		Hour: 14
+		Minute: 53
+		Second: 56
+		Millisecond: 0
+	}
+	Creator: "EngineExportTools 1.0.0"
+}
+Creator: "EngineExportTools 1.0.0"
+GlobalSettings:  {
+	Version: 1000
+	Properties70:  {
+		P: "UpAxis", "int", "Integer", "",2
+		P: "UpAxisSign", "int", "Integer", "",1
+		P: "FrontAxis", "int", "Integer", "",1
+		P: "FrontAxisSign", "int", "Integer", "",-1
+		P: "CoordAxis", "int", "Integer", "",0
+		P: "CoordAxisSign", "int", "Integer", "",1
+		P: "OriginalUpAxis", "int", "Integer", "",2
+		P: "OriginalUpAxisSign", "int", "Integer", "",1
+		P: "UnitScaleFactor", "double", "Number", "",100
+		P: "OriginalUnitScaleFactor", "double", "Number", "",100
+		P: "AmbientColor", "ColorRGB", "Color", "",0,0,0
+		P: "DefaultCamera", "KString", "", "","Producer Perspective"
+		P: "TimeMode", "enum", "", "",11
+	}
+}
+Documents:  {
+	Count: 1
+	Document: 1000006, "Scene", "Scene" {
+		Properties70:  {
+			P: "SourceObject", "object", "", ""
+			P: "ActiveAnimStackName", "KString", "", "",""
+		}
+		RootNode: 0
+	}
+}
+References:  {
+}
+Definitions:  {
+	Version: 100
+	Count: 6
+	ObjectType: "GlobalSettings" {
+		Count: 1
+	}
+	ObjectType: "Model" {
+		Count: 1
+	}
+	ObjectType: "Geometry" {
+		Count: 1
+	}
+	ObjectType: "Material" {
+		Count: 1
+	}
+	ObjectType: "Texture" {
+		Count: 1
+	}
+	ObjectType: "Video" {
+		Count: 1
+	}
+}
+Objects:  {
+	Geometry: 1000002, "Geometry::Cassa", "Mesh" {
+		Vertices: *24 {
+			a: 1.016,1.016,0,0,0,0,0,1.016,0,1.016,0,0,1.016,0,1.016,0,1.016,1.016,0,0,1.016,1.016,1.016,1.016
+		}
+		PolygonVertexIndex: *36 {
+			a: 0,1,-3,1,0,-4,4,5,-7,5,4,-8,4,1,-4,1,4,-7,0,4,-4,4,0,-8,
+			5,0,-3,0,5,-8,5,1,-7,1,5,-3
+		}
+		GeometryVersion: 124
+		LayerElementNormal: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "Direct"
+			Normals: *108 {
+				a: 0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,-1,0,0,1,0,0,1,
+				0,0,1,0,0,1,0,0,1,0,0,1,0,-1,0,0,-1,0,0,-1,0,0,-1,0,
+				0,-1,0,0,-1,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,
+				0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,-1,0,0,-1,0,0,
+				-1,0,0,-1,0,0,-1,0,0,-1,0,0
+			}
+		}
+		LayerElementSmoothing: 0 {
+			Version: 102
+			Name: ""
+			MappingInformationType: "ByPolygon"
+			ReferenceInformationType: "Direct"
+			Smoothing: *12 {
+				a: 0,0,0,0,0,0,0,0,0,0,0,0
+			}
+		}
+		LayerElementUV: 0 {
+			Version: 101
+			Name: "UVMap"
+			MappingInformationType: "ByPolygonVertex"
+			ReferenceInformationType: "IndexToDirect"
+			UV: *12 {
+				a: -2,2,0,0,0,2,-2,0,2,0,2,2
+			}
+			UVIndex: *36 {
+				a: 0,1,2,1,0,3,4,2,1,2,4,5,5,1,4,1,5,2,4,2,1,2,4,5,
+				2,3,1,3,2,0,0,1,2,1,0,3
+			}
+		}
+		LayerElementMaterial: 0 {
+			Version: 101
+			Name: ""
+			MappingInformationType: "ByPolygon"
+			ReferenceInformationType: "IndexToDirect"
+			Materials: *12 {
+				a: 0,0,0,0,0,0,0,0,0,0,0,0
+			}
+		}
+		Layer: 0 {
+			Version: 100
+			LayerElement:  {
+				Type: "LayerElementNormal"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementSmoothing"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementUV"
+				TypedIndex: 0
+			}
+			LayerElement:  {
+				Type: "LayerElementMaterial"
+				TypedIndex: 0
+			}
+		}
+	}
+	Model: 1000001, "Model::Cassa", "Mesh" {
+		Version: 232
+		Properties70:  {
+			P: "Lcl Translation", "Lcl Translation", "", "A",0,0,0
+			P: "Lcl Rotation", "Lcl Rotation", "", "A",0,0,0
+			P: "Lcl Scaling", "Lcl Scaling", "", "A",1,1,1
+			P: "DefaultAttributeIndex", "int", "Integer", "",0
+		}
+		Shading: T
+		Culling: "CullingOff"
+	}
+	Material: 1000003, "Material::Legno", "" {
+		Version: 102
+		ShadingModel: "phong"
+		MultiLayer: 0
+		Properties70:  {
+			P: "DiffuseColor", "Color", "", "A",0.588235,0.392157,0.235294
+			P: "DiffuseFactor", "Number", "", "A",1
+			P: "SpecularColor", "Color", "", "A",0.2,0.2,0.2
+			P: "ShininessExponent", "Number", "", "A",20
+			P: "TransparencyFactor", "Number", "", "A",0
+			P: "Diffuse", "Vector3D", "Vector", "",0.588235,0.392157,0.235294
+			P: "Opacity", "double", "Number", "",1
+		}
+	}
+	Video: 1000005, "Video::T_Legno", "Clip" {
+		Type: "Clip"
+		Properties70:  {
+			P: "Path", "KString", "XRefUrl", "","E:/Cloned Github repos/GameSDK-New/Assets/SketchUp/EET_Test/textures/T_Legno.png"
+		}
+		UseMipMap: 0
+		Filename: "E:/Cloned Github repos/GameSDK-New/Assets/SketchUp/EET_Test/textures/T_Legno.png"
+		RelativeFilename: "textures/T_Legno.png"
+	}
+	Texture: 1000004, "Texture::T_Legno", "" {
+		Type: "TextureVideoClip"
+		Version: 202
+		TextureName: "Texture::T_Legno"
+		Properties70:  {
+			P: "UVSet", "KString", "", "","UVMap"
+			P: "UseMaterial", "bool", "", "",1
+		}
+		Media: "Video::T_Legno"
+		FileName: "E:/Cloned Github repos/GameSDK-New/Assets/SketchUp/EET_Test/textures/T_Legno.png"
+		RelativeFilename: "textures/T_Legno.png"
+		ModelUVTranslation: 0,0
+		ModelUVScaling: 1,1
+		Texture_Alpha_Source: "None"
+		Cropping: 0,0,0,0
+	}
+}
+Connections:  {
+	C: "OO",1000001,0
+	C: "OO",1000002,1000001
+	C: "OO",1000003,1000001
+	C: "OP",1000004,1000003, "DiffuseColor"
+	C: "OO",1000005,1000004
+}

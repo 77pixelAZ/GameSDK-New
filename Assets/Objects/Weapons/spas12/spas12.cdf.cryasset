@@ -1,0 +1,11 @@
+<AssetMetadata version="0" type="Character" guid="ea4fc3a3-5ea1-4711-a0f2-a15cc824e1fe">
+ <Files>
+  <File path="spas12.cdf"/>
+ </Files>
+ <Details />
+ <Dependencies>
+  <Path>objects/weapons/shotgun/shotgun_fp_skel.chr</Path>
+  <Path>Objects/weapons/spas12/spas12</Path>
+  <Path>Objects/weapons/spas12/spas12_fp.skin</Path>
+ </Dependencies>
+</AssetMetadata>

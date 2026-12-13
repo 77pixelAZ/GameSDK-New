@@ -1,0 +1,14 @@
+<AssetMetadata version="0" type="Mesh" guid="58b13093-8b34-637e-0f0a-556dae99b9bf" source="grenade_40mm.fbx">
+ <Files>
+  <File path="grenade_40mm.cgf"/>
+ </Files>
+ <Details>
+  <Detail name="materialCount">4</Detail>
+  <Detail name="triangleCount">1216</Detail>
+  <Detail name="vertexCount">2496</Detail>
+  <Detail name="16BitPrecision">false</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/m4/grenade_40mm.mtl</Path>
+ </Dependencies>
+</AssetMetadata>

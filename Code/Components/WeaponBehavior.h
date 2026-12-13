@@ -10,6 +10,8 @@
 
 #include "WeaponFireParams.h"
 #include "WeaponAmmoParams.h"
+#include "WeaponAimParams.h"
+#include "WeaponLauncherParams.h"
 
 class CWeaponBehaviorComponent : public IEntityComponent
 {
@@ -45,8 +47,15 @@ public:
 	virtual void StartAltFire();
 	virtual void StopAltFire();
 
+	// The continuous burst sound started (the shots must not play their own sound) or stopped
+	virtual void OnBurstSound(bool bPlaying) {}
+
 	// Ammo and firing parameters read by CWeaponComponent.
 	// Subclasses expose them as Schematyc properties ("Ammo" and "Fire") so every value can be tuned per weapon.
 	virtual SWeaponAmmoParams GetAmmoParams() const { return SWeaponAmmoParams(); }
 	virtual SWeaponFireParams GetFireParams() const { return SWeaponFireParams(); }
+	// Aiming down the sights ("Aim" property)
+	virtual SWeaponAimParams GetAimParams() const { return SWeaponAimParams(); }
+	// Underbarrel grenade launcher ("Launcher" property)
+	virtual SWeaponLauncherParams GetLauncherParams() const { return SWeaponLauncherParams(); }
 };

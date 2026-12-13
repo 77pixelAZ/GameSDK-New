@@ -1,0 +1,15 @@
+<AssetMetadata version="0" type="SkinnedMesh" guid="590e21be-6f88-633a-53b5-399979a3162d">
+ <Files>
+  <File path="spas12_fp.skin"/>
+ </Files>
+ <Details>
+  <Detail name="materialCount">4</Detail>
+  <Detail name="triangleCount">74708</Detail>
+  <Detail name="vertexCount">64418</Detail>
+  <Detail name="16BitPrecision">false</Detail>
+  <Detail name="bonesCount">5</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/spas12/spas12.mtl</Path>
+ </Dependencies>
+</AssetMetadata>

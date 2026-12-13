@@ -1,0 +1,10 @@
+<AssetMetadata version="0" type="Texture" guid="87ba3879-4b28-fd4c-dfd4-7319abb6560c" source="spas12_ddna.tif">
+ <Files>
+  <File path="spas12_ddna.dds"/>
+ </Files>
+ <Details>
+  <Detail name="width">4096</Detail>
+  <Detail name="height">4096</Detail>
+  <Detail name="mipCount">11</Detail>
+ </Details>
+</AssetMetadata>

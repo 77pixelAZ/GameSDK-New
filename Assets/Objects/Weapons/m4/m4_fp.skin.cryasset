@@ -1,0 +1,15 @@
+<AssetMetadata version="0" type="SkinnedMesh" guid="a98a3d88-4429-20a9-b04b-9b7fe1c8f9e7">
+ <Files>
+  <File path="m4_fp.skin"/>
+ </Files>
+ <Details>
+  <Detail name="materialCount">2</Detail>
+  <Detail name="triangleCount">70337</Detail>
+  <Detail name="vertexCount">62084</Detail>
+  <Detail name="16BitPrecision">false</Detail>
+  <Detail name="bonesCount">4</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/m4/m4.mtl</Path>
+ </Dependencies>
+</AssetMetadata>

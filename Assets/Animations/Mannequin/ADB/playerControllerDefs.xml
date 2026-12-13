@@ -35,6 +35,7 @@
   <begin_reload scopes="Torso1P+Motion1P+Sway1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom"/>
   <reload_shell scopes="Torso1P+Motion1P+Sway1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom"/>
   <exit_reload scopes="Torso1P+Motion1P+Sway1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom"/>
+  <reload_gl scopes="Torso1P+Motion1P+Sway1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom"/>
   <enter_modify scopes="Torso1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom" flags="Persistent"/>
   <leave_modify scopes="Torso1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom"/>
   <change_firemode scopes="Torso1P+Torso3P+Weapon+Audio1+AttachmentTop+AttachmentBottom"/>

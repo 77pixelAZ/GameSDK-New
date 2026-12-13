@@ -1,0 +1,10 @@
+<AssetMetadata version="0" type="Texture" guid="094e7c86-af12-d626-d61a-3b71d0977e77" source="spas12_diff.tif">
+ <Files>
+  <File path="spas12_diff.dds"/>
+ </Files>
+ <Details>
+  <Detail name="width">4096</Detail>
+  <Detail name="height">4096</Detail>
+  <Detail name="mipCount">11</Detail>
+ </Details>
+</AssetMetadata>

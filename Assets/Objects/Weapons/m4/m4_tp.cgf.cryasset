@@ -1,0 +1,16 @@
+<AssetMetadata version="0" type="Mesh" guid="8f77b05a-4f82-254a-f630-0eda175e18a5">
+ <Files>
+  <File path="m4_tp.cgf"/>
+  <File path="m4_tp_lod1.cgf"/>
+  <File path="m4_tp_lod2.cgf"/>
+ </Files>
+ <Details>
+  <Detail name="materialCount">3</Detail>
+  <Detail name="triangleCount">15982</Detail>
+  <Detail name="vertexCount">20012</Detail>
+  <Detail name="16BitPrecision">false</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/m4/m4_tp.mtl</Path>
+ </Dependencies>
+</AssetMetadata>

@@ -9,6 +9,7 @@ void SCVars::InitCVars(IConsole * pConsole)
 {
 	REGISTER_CVAR(g_godMode, 0, VF_CHEAT, "God Mode");
 	REGISTER_CVAR(g_weaponDebugHits, 0, VF_CHEAT, "Draws weapon shot traces and impact points for a few seconds (0 = off, 1 = on)");
+	REGISTER_CVAR(g_weaponAlwaysAim, 0, VF_CHEAT, "Keeps aiming without holding alt fire, to tune the Aim properties of a weapon (0 = off, 1 = on)");
 }
 
 void SCVars::InitCCmds(IConsole * pConsole)

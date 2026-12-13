@@ -519,6 +519,20 @@ void CPlayerComponent::InitializeLocalPlayer()
 	});
 	m_pInputComponent->BindAction("player", "noweapons", eAID_KeyboardMouse, EKeyId::eKI_3);
 
+	// Underbarrel grenade launcher of the weapon in hand (single player: fired locally, the grenade is spawned by the server)
+	m_pInputComponent->RegisterAction("player", "firelauncher", [this](int activationMode, float value)
+	{
+		if (activationMode == eAAM_OnPress)
+		{
+			IEntity* pWeapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon);
+			if (CWeaponComponent* pWeaponComponent = pWeapon ? pWeapon->GetComponent<CWeaponComponent>() : nullptr)
+			{
+				pWeaponComponent->FireLauncher();
+			}
+		}
+	});
+	m_pInputComponent->BindAction("player", "firelauncher", eAID_KeyboardMouse, EKeyId::eKI_X);
+
 	// Our local player has initialized, now call the Schematyc signal for it
 	if (Schematyc::IObject* const pSchematycObject = m_pEntity->GetSchematycObject())
 	{
@@ -1077,6 +1091,13 @@ void CPlayerComponent::UpdateCamera(float frameTime)
 			tm.SetRotation33(Matrix33(meshQuat));
 			tm.SetTranslation(cameraPos - rotatedOffset);
 
+			if (!m_bIsThirdPersonCamera && !IsRagdoll())
+			{
+				const QuatT camera(cameraQuat, cameraPos);
+				const QuatT arms = camera * UpdateWeaponView(frameTime, camera.GetInverted() * QuatT(meshQuat, cameraPos - rotatedOffset));
+				tm = Matrix34(arms);
+			}
+
 			m_pAnimationComponent1P->SetTransformMatrix(tm);
 		}
 	}
@@ -1184,6 +1205,88 @@ void CPlayerComponent::AddRecoil(float pitch, float yaw, float maxPitch, float r
 	m_timeSinceRecoil = 0.0f;
 }
 
+void CPlayerComponent::AddWeaponKick(const SWeaponFireParams& params, float multiplier)
+{
+	AddWeaponKick(params.kickBack, params.kickUp, params.kickSideways, params.kickRoll, params.kickFrequency, params.kickDamping, multiplier);
+}
+
+void CPlayerComponent::AddWeaponKick(float back, float up, float sideways, float roll, float frequency, float damping, float multiplier)
+{
+	m_kickFrequency = clamp_tpl(frequency, 0.5f, 30.0f);
+	m_kickDamping = clamp_tpl(damping, 0.05f, 1.0f);
+
+	// Push that makes a spring at rest travel the requested distance before coming back
+	const float root = sqrt_tpl(max(0.0001f, 1.0f - m_kickDamping * m_kickDamping));
+	const float peak = exp_tpl(-m_kickDamping / root * acos_tpl(min(m_kickDamping, 0.9999f)));
+	const float push = multiplier * gf_PI2 * m_kickFrequency / peak;
+
+	m_kickVelocity.x += DEG2RAD(up) * push;
+	m_kickVelocity.y += DEG2RAD(cry_random(-1.0f, 1.0f) * sideways) * push;
+	m_kickVelocity.z += DEG2RAD(cry_random(-1.0f, 1.0f) * roll) * push;
+	m_kickVelocity.w += back * push;
+}
+
+QuatT CPlayerComponent::UpdateWeaponView(float frameTime, const QuatT& armsInCamera)
+{
+	// Small fixed steps keep the spring stable at any frame rate
+	const float springTime = min(frameTime, 0.25f);
+	const int steps = max(1, int_ceil(springTime * 240.0f));
+	const float step = springTime / steps;
+	const float omega = gf_PI2 * m_kickFrequency;
+	for (int i = 0; i < steps; ++i)
+	{
+		m_kickVelocity += (m_kickOffset * -(omega * omega) - m_kickVelocity * (2.0f * m_kickDamping * omega)) * step;
+		m_kickOffset += m_kickVelocity * step;
+	}
+
+	IEntity* pWeapon = gEnv->pEntitySystem->GetEntity(m_pActiveWeapon);
+	CWeaponComponent* pWeaponComponent = pWeapon ? pWeapon->GetComponent<CWeaponComponent>() : nullptr;
+	CWeaponBehaviorComponent* pBehavior = pWeapon ? pWeapon->GetComponent<CWeaponBehaviorComponent>() : nullptr;
+	const SWeaponAimParams aim = pBehavior ? pBehavior->GetAimParams() : SWeaponAimParams();
+
+	const bool bAiming = pWeaponComponent && pWeaponComponent->IsAiming() && aim.alignSights;
+	const float blendStep = frameTime / max(0.01f, aim.aimTime);
+	m_aimBlend = clamp_tpl(m_aimBlend + (bAiming ? blendStep : -blendStep), 0.0f, 1.0f);
+
+	// The weapon hangs from the "weapon" attachment of the arms
+	QuatT weaponInArms(IDENTITY);
+	if (ICharacterInstance* pCharacter = m_pAnimationComponent1P->GetCharacter())
+	{
+		if (IAttachment* pAttachment = pCharacter->GetIAttachmentManager()->GetInterfaceByName("weapon"))
+		{
+			weaponInArms = QuatT(pAttachment->GetAttModelRelative());
+		}
+	}
+	const QuatT weaponInCamera = armsInCamera * weaponInArms;
+
+	const Vec3 sightLine = aim.frontSight - aim.rearSight;
+	if (bAiming && sightLine.GetLengthSquared() > 0.0001f)
+	{
+		// Turn the weapon so the line of sight is the view direction (y) with its top up, then slide the rear sight
+		// onto the view axis
+		const Quat rotation = Quat::CreateRotationVDir(sightLine.GetNormalized()).GetInverted();
+		const QuatT aimed(rotation, Vec3(0.0f, aim.eyeDistance, 0.0f) - rotation * aim.rearSight);
+		const QuatT offset = aimed * weaponInCamera.GetInverted();
+
+		// Follow the animation with a short delay, so a bit of breathing and walking still shows
+		const float follow = m_aimBlend <= blendStep ? 1.0f : 1.0f - exp_tpl(-frameTime / 0.06f);
+		m_aimOffset.SetNLerp(m_aimOffset, offset, follow);
+	}
+
+	// Ease in and out
+	const float blend = m_aimBlend * m_aimBlend * (3.0f - 2.0f * m_aimBlend);
+	QuatT view;
+	view.SetNLerp(QuatT(IDENTITY), m_aimOffset, blend);
+	view = view * armsInCamera;
+
+	// Kick around the grip: muzzle up, sideways, roll, and back towards the shoulder
+	const Vec3 grip = (view * weaponInArms).t;
+	const Quat kick = Quat::CreateRotationXYZ(Ang3(m_kickOffset.x, m_kickOffset.z, m_kickOffset.y));
+	const QuatT kickOffset(kick, grip - kick * grip - Vec3(0.0f, m_kickOffset.w, 0.0f));
+
+	return kickOffset * view;
+}
+
 void CPlayerComponent::UpdateRecoil(float frameTime)
 {
 	m_timeSinceRecoil += frameTime;
@@ -1241,6 +1344,14 @@ void CPlayerComponent::DrawAmmoHUD()
 	const EDrawTextFlags flags = (EDrawTextFlags)(eDrawText_2D | eDrawText_800x600 | eDrawText_Right);
 
 	IRenderAuxText::Draw2dLabelEx(posX, posY, fontSize, color, flags, "%d | %d", pWeaponComponent->GetClipAmmo(), pWeaponComponent->GetReserveAmmo());
+
+	// Grenade launcher: smaller counter above the ammo (grenade in the launcher | grenades in reserve)
+	if (pWeaponComponent->HasLauncher())
+	{
+		const bool bLoaded = pWeaponComponent->GetLauncherAmmo() > 0;
+		IRenderAuxText::Draw2dLabelEx(posX, posY - viewportHeight * 0.045f, fontSize * 0.6f, bLoaded ? m_ammoHUD.color : m_ammoHUD.emptyColor, flags,
+			"GL %d | %d", pWeaponComponent->GetLauncherAmmo(), pWeaponComponent->GetLauncherReserve());
+	}
 }
 
 void CPlayerComponent::StartShoot()

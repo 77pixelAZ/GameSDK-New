@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "generator": "Engine Export Tools",
+  "preset": "cryengine",
+  "model": "Scene",
+  "stamp": "1796738036.820843",
+  "files": [
+    "Cassa.fbx",
+    "Colonna.fbx"
+  ],
+  "materials": [
+    {
+      "name": "Legno",
+      "color": [
+        0.5882352941176471,
+        0.39215686274509803,
+        0.23529411764705882
+      ],
+      "alpha": 1.0,
+      "albedo": "textures/T_Legno.png",
+      "normal": "textures/T_Legno_N.png",
+      "roughness": "textures/T_Legno_R.png",
+      "metallic": "textures/T_Legno_M.png",
+      "ao": "textures/T_Legno_AO.png",
+      "pbr": true,
+      "files": [
+        "Cassa.fbx"
+      ]
+    },
+    {
+      "name": "Rosso",
+      "color": [
+        0.7843137254901961,
+        0.0784313725490196,
+        0.0784313725490196
+      ],
+      "alpha": 1.0,
+      "albedo": "",
+      "normal": "",
+      "roughness": "",
+      "metallic": "",
+      "ao": "",
+      "pbr": false,
+      "files": [
+        "Colonna.fbx"
+      ]
+    }
+  ]
+}

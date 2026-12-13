@@ -32,11 +32,22 @@ void CRifleBehaviorComponent::Equip()
 {
 	// The rifle's fire sounds in rifleSounds.adb are tagged "single" (single shot fire mode):
 	// without this tag on the weapon's action controller the fire fragment would play no sound
+	SetSingleShotSound(true);
+}
+
+void CRifleBehaviorComponent::OnBurstSound(bool bPlaying)
+{
+	// The burst loop already contains the sound of every shot
+	SetSingleShotSound(!bPlaying);
+}
+
+void CRifleBehaviorComponent::SetSingleShotSound(bool bEnabled)
+{
 	if (auto* pAnimationComponent = m_pEntity->GetComponent<Cry::DefaultComponents::CAdvancedAnimationComponent>())
 	{
 		if (pAnimationComponent->GetActionController())
 		{
-			pAnimationComponent->SetTag("single", true);
+			pAnimationComponent->SetTag("single", bEnabled);
 		}
 	}
 }

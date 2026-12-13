@@ -1,0 +1,14 @@
+<AssetMetadata version="0" type="Material" guid="a4e3af3f-3914-498d-8b8a-54c8721fefde">
+ <Files>
+  <File path="m4_tp.mtl"/>
+ </Files>
+ <Details>
+  <Detail name="subMaterialCount">2</Detail>
+  <Detail name="textureCount">3</Detail>
+ </Details>
+ <Dependencies>
+  <Path usageCount="1">objects/weapons/m4/textures/m4_diff.dds</Path>
+  <Path usageCount="1">objects/weapons/m4/textures/m4_spec.dds</Path>
+  <Path usageCount="1">objects/weapons/m4/textures/m4_ddna.dds</Path>
+ </Dependencies>
+</AssetMetadata>

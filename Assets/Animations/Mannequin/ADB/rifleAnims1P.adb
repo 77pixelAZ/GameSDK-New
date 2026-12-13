@@ -159,6 +159,14 @@
     </ProcLayer>
    </Fragment>
   </exit_reload>
+  <reload_gl>
+   <Fragment BlendOutDuration="0.2" Tags="SDKRifle">
+    <AnimLayer>
+     <Blend ExitTime="0" StartTime="0" Duration="0.2"/>
+     <Animation name="stand_tac_reloadgl_rifle_add_1p_01"/>
+    </AnimLayer>
+   </Fragment>
+  </reload_gl>
   <enter_modify>
    <Fragment BlendOutDuration="0.2" Tags="SDKRifle">
     <AnimLayer />

@@ -228,6 +228,21 @@ protected:
 	// Rotation the recoil currently adds to the view (camera space: pitch around X, yaw around Z)
 	Matrix33 GetRecoilRotation() const { return Matrix33::CreateRotationXYZ(Ang3(m_recoilPitch, 0.0f, m_recoilYaw)); }
 
+	// Moves the firstperson arms and weapon: brings the sights in front of the eye while aiming, shakes them when firing.
+	// The result is applied to the arms in camera space
+	QuatT UpdateWeaponView(float frameTime, const QuatT& armsInCamera);
+
+	// 0 = weapon at the hip, 1 = aiming down the sights
+	float m_aimBlend = 0.0f;
+	// Last movement that put the sights in front of the eye, kept while lowering the weapon
+	QuatT m_aimOffset = QuatT(IDENTITY);
+
+	// Weapon kick: damped spring pushed by each shot. x = pitch, y = yaw, z = roll (radians), w = back (meters)
+	Vec4 m_kickOffset = Vec4(0.0f, 0.0f, 0.0f, 0.0f);
+	Vec4 m_kickVelocity = Vec4(0.0f, 0.0f, 0.0f, 0.0f);
+	float m_kickFrequency = 5.0f;
+	float m_kickDamping = 0.45f;
+
 	// Current recoil kick, in radians
 	float m_recoilPitch = 0.0f;
 	float m_recoilYaw = 0.0f;
@@ -458,6 +473,9 @@ public:
 	// Kicks the view after a shot: pitch up (accumulated up to maxPitch) plus a random sideways kick within +-yaw.
 	// The view recovers back to where it was aimed at recoverySpeed, recoveryDelay seconds after the last kick.
 	// Angles in degrees, speed in degrees per second.
+	// Pushes the firstperson weapon model (Weapon Kick properties of the weapon's Fire group)
+	void AddWeaponKick(const struct SWeaponFireParams& params, float multiplier);
+	void AddWeaponKick(float back, float up, float sideways, float roll, float frequency, float damping, float multiplier);
 	void AddRecoil(float pitch, float yaw, float maxPitch, float recoverySpeed, float recoveryDelay);
 
 	// Action currently queued on the firstperson torso scope (Scope_2), used to know when a weapon fragment has finished
